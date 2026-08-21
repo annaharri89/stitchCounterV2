@@ -115,3 +115,36 @@ jobs:
       - name: Fail if unit tests did not pass
         if: steps.gradle_unit_tests.outcome == 'failure'
         run: exit 1
+
+      # Publishes pass/fail JSON to a public gist for portfolio Shields badges.
+      # Requires secret GIST_SECRET (gist-scope PAT). Gist ID is public and hardcoded.
+      # Repo README badges stay on native GitHub URLs; this is portfolio-only.
+      - name: Set public CI badge fields
+        id: public_ci_badge
+        if: >-
+          always() && !cancelled() &&
+          (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "message=passing" >> "$GITHUB_OUTPUT"
+            echo "color=brightgreen" >> "$GITHUB_OUTPUT"
+          else
+            echo "message=failing" >> "$GITHUB_OUTPUT"
+            echo "color=red" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update public Android CI badge
+        if: >-
+          always() && !cancelled() &&
+          (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        continue-on-error: true
+        uses: schneegans/dynamic-badges-action@v1.9.0
+        with:
+          auth: ${{ secrets.GIST_SECRET }}
+          gistID: 4b4e3ff61a504a43c29bb6e8ded17ab8
+          filename: stitchcounter-android-ci.json
+          label: CI
+          message: ${{ steps.public_ci_badge.outputs.message }}
+          color: ${{ steps.public_ci_badge.outputs.color }}
