@@ -116,6 +116,8 @@
     <string name="settings_force_counter_screens_on_subtitle">Keeps the screen on while you count.</string>
     <string name="settings_counter_haptic_feedback">Counter Haptic Feedback</string>
     <string name="settings_counter_haptic_feedback_subtitle">Vibrate when tapping counter plus, minus, and reset buttons.</string>
+    <string name="settings_double_counter_rows_first">Show Rows First in Double Counter</string>
+    <string name="settings_double_counter_rows_first_subtitle">Puts rows/rounds above stitches in portrait, and to the left in landscape.</string>
     <string name="settings_request_feature">Request a Feature</string>
     <string name="settings_privacy_policy">Privacy Policy</string>
     <string name="settings_eula">EULA</string>
