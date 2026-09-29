@@ -55,6 +55,7 @@ class SettingsViewModel @Inject constructor(
         observeForceLightMode()
         observeForceCounterScreensOn()
         observeCounterHapticFeedbackEnabled()
+        observeShowRowsFirstInDoubleCounter()
     }
 
     private fun observeTheme() {
@@ -117,6 +118,16 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private fun observeShowRowsFirstInDoubleCounter() {
+        viewModelScope.launch {
+            appPreferencesRepository.showRowsFirstInDoubleCounter.collect { showRowsFirstInDoubleCounter ->
+                _uiState.update { currentState ->
+                    currentState.copy(showRowsFirstInDoubleCounter = showRowsFirstInDoubleCounter)
+                }
+            }
+        }
+    }
+
     fun onForceDarkModeChanged(enabled: Boolean) {
         viewModelScope.launch {
             appPreferencesRepository.setForceDarkMode(enabled)
@@ -138,6 +149,12 @@ class SettingsViewModel @Inject constructor(
     fun onCounterHapticFeedbackEnabledChanged(enabled: Boolean) {
         viewModelScope.launch {
             appPreferencesRepository.setCounterHapticFeedbackEnabled(enabled)
+        }
+    }
+
+    fun onShowRowsFirstInDoubleCounterChanged(enabled: Boolean) {
+        viewModelScope.launch {
+            appPreferencesRepository.setShowRowsFirstInDoubleCounter(enabled)
         }
     }
 
@@ -301,6 +318,7 @@ data class SettingsUiState(
     val forceLightMode: Boolean = false,
     val forceCounterScreensOn: Boolean = false,
     val counterHapticFeedbackEnabled: Boolean = true,
+    val showRowsFirstInDoubleCounter: Boolean = false,
     val isExporting: Boolean = false,
     val exportSuccess: Boolean = false,
     val exportError: SettingsUiText? = null,

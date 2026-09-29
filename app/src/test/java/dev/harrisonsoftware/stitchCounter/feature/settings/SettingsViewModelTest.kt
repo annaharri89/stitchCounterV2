@@ -63,6 +63,7 @@ class SettingsViewModelTest {
         every { appPreferencesRepository.forceLightMode } returns flowOf(false)
         every { appPreferencesRepository.forceCounterScreensOn } returns flowOf(false)
         every { appPreferencesRepository.counterHapticFeedbackEnabled } returns flowOf(true)
+        every { appPreferencesRepository.showRowsFirstInDoubleCounter } returns flowOf(false)
         every { themeManager.getThemeColors(any()) } returns emptyList()
     }
 
@@ -101,6 +102,7 @@ class SettingsViewModelTest {
         assertFalse(state.forceLightMode)
         assertFalse(state.forceCounterScreensOn)
         assertTrue(state.counterHapticFeedbackEnabled)
+        assertFalse(state.showRowsFirstInDoubleCounter)
     }
 
     @Test
@@ -149,6 +151,22 @@ class SettingsViewModelTest {
         val viewModel = createViewModel()
 
         assertFalse(viewModel.uiState.value.counterHapticFeedbackEnabled)
+    }
+
+    @Test
+    fun `init observes show rows first in double counter when true`() {
+        every { appPreferencesRepository.showRowsFirstInDoubleCounter } returns flowOf(true)
+        val viewModel = createViewModel()
+
+        assertTrue(viewModel.uiState.value.showRowsFirstInDoubleCounter)
+    }
+
+    @Test
+    fun `init observes show rows first in double counter when false`() {
+        every { appPreferencesRepository.showRowsFirstInDoubleCounter } returns flowOf(false)
+        val viewModel = createViewModel()
+
+        assertFalse(viewModel.uiState.value.showRowsFirstInDoubleCounter)
     }
 
     @Test
@@ -221,6 +239,24 @@ class SettingsViewModelTest {
         viewModel.onCounterHapticFeedbackEnabledChanged(false)
 
         coVerify(exactly = 1) { appPreferencesRepository.setCounterHapticFeedbackEnabled(false) }
+    }
+
+    @Test
+    fun `onShowRowsFirstInDoubleCounterChanged calls setShowRowsFirstInDoubleCounter when true`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onShowRowsFirstInDoubleCounterChanged(true)
+
+        coVerify(exactly = 1) { appPreferencesRepository.setShowRowsFirstInDoubleCounter(true) }
+    }
+
+    @Test
+    fun `onShowRowsFirstInDoubleCounterChanged calls setShowRowsFirstInDoubleCounter when false`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onShowRowsFirstInDoubleCounterChanged(false)
+
+        coVerify(exactly = 1) { appPreferencesRepository.setShowRowsFirstInDoubleCounter(false) }
     }
 
     @Test
