@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -17,7 +18,6 @@ import dev.harrisonsoftware.stitchCounter.domain.model.AdjustmentAmount
 import dev.harrisonsoftware.stitchCounter.domain.model.CounterState
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.BottomActionButtons
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.CounterTopBar
-import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.CounterView
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.RowProgressWithLabel
 import dev.harrisonsoftware.stitchCounter.ui.theme.StitchCounterV3Theme
 
@@ -47,39 +47,16 @@ fun DoubleCounterLandscapeLayout(
             modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            CounterView(
-                modifier = Modifier.weight(1f),
-                label = stringResource(R.string.counter_type_stitches),
-                count = state.stitchCounterState.count,
-                selectedAdjustmentAmount = state.stitchCounterState.adjustment,
-                customAdjustmentAmount = state.stitchCounterState.customAdjustmentAmount,
-                onIncrement = { actions.increment(CounterType.STITCH) },
-                onDecrement = { actions.decrement(CounterType.STITCH) },
-                onAdjustmentClick = { actions.changeAdjustment(CounterType.STITCH, it) },
-                onCustomAdjustmentAmountChange = { actions.setCustomAdjustmentAmount(CounterType.STITCH, it) },
-                customAdjustmentDialogState = state.customAdjustmentDialogStateFor(CounterType.STITCH),
-                onShowCustomAdjustmentDialog = { actions.showCustomAdjustmentDialog(CounterType.STITCH) },
-                onDismissCustomAdjustmentDialog = actions::dismissCustomAdjustmentDialog,
-                onCustomAdjustmentDialogInputChange = actions::updateCustomAdjustmentDialogInput,
-                onReset = { actions.reset(CounterType.STITCH) }
-            )
-
-            CounterView(
-                modifier = Modifier.weight(1f),
-                label = stringResource(R.string.counter_type_rows_rounds),
-                count = state.rowCounterState.count,
-                selectedAdjustmentAmount = state.rowCounterState.adjustment,
-                customAdjustmentAmount = state.rowCounterState.customAdjustmentAmount,
-                onIncrement = { actions.increment(CounterType.ROW) },
-                onDecrement = { actions.decrement(CounterType.ROW) },
-                onAdjustmentClick = { actions.changeAdjustment(CounterType.ROW, it) },
-                onCustomAdjustmentAmountChange = { actions.setCustomAdjustmentAmount(CounterType.ROW, it) },
-                customAdjustmentDialogState = state.customAdjustmentDialogStateFor(CounterType.ROW),
-                onShowCustomAdjustmentDialog = { actions.showCustomAdjustmentDialog(CounterType.ROW) },
-                onDismissCustomAdjustmentDialog = actions::dismissCustomAdjustmentDialog,
-                onCustomAdjustmentDialogInputChange = actions::updateCustomAdjustmentDialogInput,
-                onReset = { actions.reset(CounterType.ROW) }
-            )
+            state.displayOrder.orderedTypes.forEach { type ->
+                key(type) {
+                    DoubleCounterPane(
+                        type = type,
+                        state = state,
+                        actions = actions,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
 
         BottomActionButtons(
@@ -105,6 +82,30 @@ private fun DoubleCounterLandscapePreview() {
                         adjustment = AdjustmentAmount.ONE
                     ),
                     totalRows = 20
+                ),
+                actions = DoubleCounterActions.NoOp
+            )
+        }
+    }
+}
+
+@Preview(name = "Landscape rows first", widthDp = 800, heightDp = 360, showBackground = true)
+@Composable
+private fun DoubleCounterLandscapeRowsFirstPreview() {
+    StitchCounterV3Theme {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            DoubleCounterLandscapeLayout(
+                state = DoubleCounterUiState(
+                    stitchCounterState = CounterState(
+                        count = 42,
+                        adjustment = AdjustmentAmount.FIVE
+                    ),
+                    rowCounterState = CounterState(
+                        count = 10,
+                        adjustment = AdjustmentAmount.ONE
+                    ),
+                    totalRows = 20,
+                    displayOrder = DoubleCounterDisplayOrder.ROW_THEN_STITCH,
                 ),
                 actions = DoubleCounterActions.NoOp
             )

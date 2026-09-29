@@ -46,6 +46,7 @@ class DoubleCounterViewModelTest {
         appPreferencesRepository = mockk()
         every { appPreferencesRepository.forceCounterScreensOn } returns flowOf(false)
         every { appPreferencesRepository.counterHapticFeedbackEnabled } returns flowOf(true)
+        every { appPreferencesRepository.showRowsFirstInDoubleCounter } returns flowOf(false)
         coEvery { appPreferencesRepository.consumeShouldShowCustomAdjustmentTip() } returns false
     }
 
@@ -92,6 +93,16 @@ class DoubleCounterViewModelTest {
     }
 
     @Test
+    fun `initial state defaults display order to stitch then row`() {
+        val viewModel = createViewModel()
+
+        assertEquals(
+            DoubleCounterDisplayOrder.STITCH_THEN_ROW,
+            viewModel.uiState.value.displayOrder
+        )
+    }
+
+    @Test
     fun `init observes keep screen on`() {
         every { appPreferencesRepository.forceCounterScreensOn } returns flowOf(true)
         val viewModel = createViewModel()
@@ -116,6 +127,17 @@ class DoubleCounterViewModelTest {
     }
 
     @Test
+    fun `init observes show rows first and maps to row then stitch`() {
+        every { appPreferencesRepository.showRowsFirstInDoubleCounter } returns flowOf(true)
+        val viewModel = createViewModel()
+
+        assertEquals(
+            DoubleCounterDisplayOrder.ROW_THEN_STITCH,
+            viewModel.uiState.value.displayOrder
+        )
+    }
+
+    @Test
     fun `resetState keeps counter haptic feedback preference`() = runTest {
         every { appPreferencesRepository.counterHapticFeedbackEnabled } returns flowOf(false)
         coEvery { getProject(1) } returns sampleProject()
@@ -137,6 +159,35 @@ class DoubleCounterViewModelTest {
         viewModel.resetState()
 
         assertTrue(viewModel.uiState.value.forceCounterScreensOn)
+    }
+
+    @Test
+    fun `resetState keeps display order preference`() = runTest {
+        every { appPreferencesRepository.showRowsFirstInDoubleCounter } returns flowOf(true)
+        coEvery { getProject(1) } returns sampleProject()
+
+        val viewModel = createViewModel()
+        viewModel.loadProject(1)
+        viewModel.resetState()
+
+        assertEquals(
+            DoubleCounterDisplayOrder.ROW_THEN_STITCH,
+            viewModel.uiState.value.displayOrder
+        )
+    }
+
+    @Test
+    fun `loadProject preserves display order preference`() = runTest {
+        every { appPreferencesRepository.showRowsFirstInDoubleCounter } returns flowOf(true)
+        coEvery { getProject(1) } returns sampleProject()
+
+        val viewModel = createViewModel()
+        viewModel.loadProject(1)
+
+        assertEquals(
+            DoubleCounterDisplayOrder.ROW_THEN_STITCH,
+            viewModel.uiState.value.displayOrder
+        )
     }
 
     @Test
