@@ -31,6 +31,7 @@ class AppPreferencesRepositoryTest {
         repository.setForceLightMode(false)
         repository.removeStoredForceCounterScreensOnPreference()
         repository.removeStoredCounterHapticFeedbackEnabledPreference()
+        repository.removeStoredShowRowsFirstInDoubleCounterPreference()
     }
 
     @Test
@@ -105,5 +106,20 @@ class AppPreferencesRepositoryTest {
 
         repository.setCounterHapticFeedbackEnabled(false)
         assertFalse(repository.counterHapticFeedbackEnabled.first())
+    }
+
+    @Test
+    fun `showRowsFirstInDoubleCounter defaults to false`() = runTest {
+        repository.removeStoredShowRowsFirstInDoubleCounterPreference()
+        assertFalse(repository.showRowsFirstInDoubleCounter.first())
+    }
+
+    @Test
+    fun `setShowRowsFirstInDoubleCounter persists on and off`() = runTest {
+        repository.setShowRowsFirstInDoubleCounter(true)
+        assertTrue(repository.showRowsFirstInDoubleCounter.first())
+
+        repository.setShowRowsFirstInDoubleCounter(false)
+        assertFalse(repository.showRowsFirstInDoubleCounter.first())
     }
 }

@@ -171,7 +171,9 @@ fun SettingsScreen(
                                 forceCounterScreensOn = uiState.forceCounterScreensOn,
                                 onForceCounterScreensOnChange = viewModel::onForceCounterScreensOnChanged,
                                 counterHapticFeedbackEnabled = uiState.counterHapticFeedbackEnabled,
-                                onCounterHapticFeedbackEnabledChange = viewModel::onCounterHapticFeedbackEnabledChanged
+                                onCounterHapticFeedbackEnabledChange = viewModel::onCounterHapticFeedbackEnabledChanged,
+                                showRowsFirstInDoubleCounter = uiState.showRowsFirstInDoubleCounter,
+                                onShowRowsFirstInDoubleCounterChange = viewModel::onShowRowsFirstInDoubleCounterChanged,
                             )
                         }
                         SettingsScreenSection.BACKUP_RESTORE -> {

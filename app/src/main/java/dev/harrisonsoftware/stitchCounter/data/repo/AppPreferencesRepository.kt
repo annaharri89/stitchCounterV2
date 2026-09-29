@@ -50,6 +50,7 @@ class AppPreferencesRepository @Inject constructor(
     private val forceLightModeKey = booleanPreferencesKey("force_light_mode")
     private val forceCounterScreensOnKey = booleanPreferencesKey("force_counter_screens_on")
     private val counterHapticFeedbackEnabledKey = booleanPreferencesKey("counter_haptic_feedback_enabled")
+    private val showRowsFirstInDoubleCounterKey = booleanPreferencesKey("show_rows_first_in_double_counter")
 
     val forceDarkMode: Flow<Boolean> = context.appDataStore.data.map { preferences ->
         preferences[forceDarkModeKey] ?: false
@@ -65,6 +66,10 @@ class AppPreferencesRepository @Inject constructor(
 
     val counterHapticFeedbackEnabled: Flow<Boolean> = context.appDataStore.data.map { preferences ->
         preferences[counterHapticFeedbackEnabledKey] ?: true
+    }
+
+    val showRowsFirstInDoubleCounter: Flow<Boolean> = context.appDataStore.data.map { preferences ->
+        preferences[showRowsFirstInDoubleCounterKey] ?: false
     }
 
     suspend fun setForceDarkMode(enabled: Boolean) {
@@ -106,6 +111,18 @@ class AppPreferencesRepository @Inject constructor(
     internal suspend fun removeStoredCounterHapticFeedbackEnabledPreference() {
         context.appDataStore.edit { preferences ->
             preferences.remove(counterHapticFeedbackEnabledKey)
+        }
+    }
+
+    suspend fun setShowRowsFirstInDoubleCounter(enabled: Boolean) {
+        context.appDataStore.edit { preferences ->
+            preferences[showRowsFirstInDoubleCounterKey] = enabled
+        }
+    }
+
+    internal suspend fun removeStoredShowRowsFirstInDoubleCounterPreference() {
+        context.appDataStore.edit { preferences ->
+            preferences.remove(showRowsFirstInDoubleCounterKey)
         }
     }
 

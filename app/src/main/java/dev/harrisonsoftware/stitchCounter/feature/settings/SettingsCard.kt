@@ -32,7 +32,9 @@ internal fun SettingsCard(
     forceCounterScreensOn: Boolean,
     onForceCounterScreensOnChange: (Boolean) -> Unit,
     counterHapticFeedbackEnabled: Boolean,
-    onCounterHapticFeedbackEnabledChange: (Boolean) -> Unit
+    onCounterHapticFeedbackEnabledChange: (Boolean) -> Unit,
+    showRowsFirstInDoubleCounter: Boolean,
+    onShowRowsFirstInDoubleCounterChange: (Boolean) -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -66,6 +68,12 @@ internal fun SettingsCard(
                 subtitleRes = R.string.settings_counter_haptic_feedback_subtitle,
                 checked = counterHapticFeedbackEnabled,
                 onCheckedChange = onCounterHapticFeedbackEnabledChange
+            )
+            SettingsSwitchRow(
+                titleRes = R.string.settings_double_counter_rows_first,
+                subtitleRes = R.string.settings_double_counter_rows_first_subtitle,
+                checked = showRowsFirstInDoubleCounter,
+                onCheckedChange = onShowRowsFirstInDoubleCounterChange
             )
         }
     }

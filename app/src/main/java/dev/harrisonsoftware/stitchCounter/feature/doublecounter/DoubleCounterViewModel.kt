@@ -1,6 +1,5 @@
 package dev.harrisonsoftware.stitchCounter.feature.doublecounter
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,39 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.CustomAdjustmentDialogState
 import timber.log.Timber
-
-data class DoubleCounterUiState(
-    val id: Int = 0,
-    val title: String = "",
-    val stitchCounterState: CounterState = CounterState(),
-    val rowCounterState: CounterState = CounterState(),
-    val totalRows: Int = 0,
-    val totalStitchesEver: Int = 0,
-    val shouldShowCustomAdjustmentTip: Boolean = false,
-    val forceCounterScreensOn: Boolean = false,
-    val counterHapticFeedbackEnabled: Boolean = true,
-    val activeCustomAdjustmentDialogCounterType: CounterType? = null,
-    val customAdjustmentDialogInput: String = "",
-    @StringRes val loadError: Int? = null,
-) {
-    fun customAdjustmentDialogStateFor(counterType: CounterType) = CustomAdjustmentDialogState(
-        isVisible = activeCustomAdjustmentDialogCounterType == counterType,
-        input = customAdjustmentDialogInput,
-    )
-
-    val rowProgress: Float? = if (totalRows > 0) {
-        (rowCounterState.count.toFloat() / totalRows.toFloat()).coerceIn(0f, 1f)
-    } else {
-        null
-    }
-}
-
-enum class CounterType {
-    STITCH,
-    ROW
-}
 
 @HiltViewModel
 open class DoubleCounterViewModel @Inject constructor(
@@ -88,6 +55,7 @@ open class DoubleCounterViewModel @Inject constructor(
     init {
         observeForceCounterScreensOn()
         observeCounterHapticFeedbackEnabled()
+        observeShowRowsFirstInDoubleCounter()
         viewModelScope.launch {
             if (appPreferencesRepository.consumeShouldShowCustomAdjustmentTip()) {
                 showCustomAdjustmentTip()
@@ -115,6 +83,18 @@ open class DoubleCounterViewModel @Inject constructor(
         }
     }
 
+    private fun observeShowRowsFirstInDoubleCounter() {
+        viewModelScope.launch {
+            appPreferencesRepository.showRowsFirstInDoubleCounter.collect { showRowsFirst ->
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        displayOrder = DoubleCounterDisplayOrder.fromShowRowsFirst(showRowsFirst)
+                    )
+                }
+            }
+        }
+    }
+
     fun loadProject(projectId: Int?) {
         viewModelScope.launch {
             if (projectId == null || projectId == 0) {
@@ -128,6 +108,7 @@ open class DoubleCounterViewModel @Inject constructor(
                     DoubleCounterUiState(
                         forceCounterScreensOn = currentState.forceCounterScreensOn,
                         counterHapticFeedbackEnabled = currentState.counterHapticFeedbackEnabled,
+                        displayOrder = currentState.displayOrder,
                     )
                 }
             }
@@ -228,6 +209,7 @@ open class DoubleCounterViewModel @Inject constructor(
                         ),
                         totalRows = project.totalRows,
                         totalStitchesEver = restoredTotalStitchesEver,
+                        displayOrder = current.displayOrder,
                         forceCounterScreensOn = current.forceCounterScreensOn,
                         counterHapticFeedbackEnabled = current.counterHapticFeedbackEnabled,
                         activeCustomAdjustmentDialogCounterType = current.activeCustomAdjustmentDialogCounterType,
@@ -347,6 +329,7 @@ open class DoubleCounterViewModel @Inject constructor(
             DoubleCounterUiState(
                 forceCounterScreensOn = currentState.forceCounterScreensOn,
                 counterHapticFeedbackEnabled = currentState.counterHapticFeedbackEnabled,
+                displayOrder = currentState.displayOrder,
             )
         }
         clearSavedState()
