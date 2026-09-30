@@ -13,7 +13,7 @@ This repo is a rewrite of the older [Stitch Counter](https://github.com/annaharr
 
 [![CI](https://github.com/annaharri89/stitchCounterV2/actions/workflows/ci.yml/badge.svg)](https://github.com/annaharri89/stitchCounterV2/actions/workflows/ci.yml)
 [![Play internal CD](https://github.com/annaharri89/stitchCounterV2/actions/workflows/play-internal-cd.yml/badge.svg)](https://github.com/annaharri89/stitchCounterV2/actions/workflows/play-internal-cd.yml)
-[![Codecov](https://codecov.io/gh/annaharri89/stitchCounterV2/branch/main/graph/badge.svg)](https://codecov.io/gh/annaharri89/stitchCounterV2)
+[![codecov](https://codecov.io/gh/annaharri89/stitchCounterV2/graph/badge.svg?token=BM3Q8MJ7AW)](https://codecov.io/gh/annaharri89/stitchCounterV2)
 
 ### Success Metrics
 
@@ -147,7 +147,10 @@ Workflow secrets:
 - `RELEASE_KEY_PASSWORD` - Signing `keyPassword` (matches `keystore.properties`)
 - `RELEASE_KEY_ALIAS` - Signing `keyAlias` (matches `keystore.properties`)
 
+## License
+
+All rights reserved. See [LICENSE](./LICENSE).
+
 ## Roadmap
 
-- **Accessibility:** More assistive features and polish are planned for upcoming releases (this area is under active development).
-- **Stats:** This page will provide the user with app usage statistics based on data stored in the Room db
+See [ROADMAP.md](ROADMAP.md).
