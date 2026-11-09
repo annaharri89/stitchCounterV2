@@ -65,7 +65,8 @@ fun SwipeableProjectRow(
     onSelect: () -> Unit,
     onDelete: () -> Unit,
     onToggleMultiSelect: () -> Unit,
-    onInfoClick: () -> Unit
+    onInfoClick: () -> Unit,
+    reorderActions: ProjectReorderActions? = null
 ) {
     val swipeThreshold = 80.dp
     val density = LocalDensity.current
@@ -98,6 +99,8 @@ fun SwipeableProjectRow(
     val deleteActionLabel = stringResource(R.string.cd_delete_project)
     val multiSelectActionLabel = stringResource(R.string.cd_enter_multi_select)
     val detailsActionLabel = stringResource(R.string.cd_project_details)
+    val moveUpActionLabel = stringResource(R.string.cd_move_project_up)
+    val moveDownActionLabel = stringResource(R.string.cd_move_project_down)
 
     Box(
         modifier = Modifier
@@ -108,6 +111,12 @@ fun SwipeableProjectRow(
                         add(CustomAccessibilityAction(deleteActionLabel) { onDelete(); true })
                         add(CustomAccessibilityAction(multiSelectActionLabel) { onToggleMultiSelect(); onSelect(); true })
                         add(CustomAccessibilityAction(detailsActionLabel) { onInfoClick(); true })
+                        if (reorderActions?.canMoveUp == true) {
+                            add(CustomAccessibilityAction(moveUpActionLabel) { reorderActions.onMoveUp(); true })
+                        }
+                        if (reorderActions?.canMoveDown == true) {
+                            add(CustomAccessibilityAction(moveDownActionLabel) { reorderActions.onMoveDown(); true })
+                        }
                     }
                 }
             }
@@ -156,6 +165,7 @@ fun SwipeableProjectRow(
             onDelete = onDelete,
             onToggleMultiSelect = onToggleMultiSelect,
             onInfoClick = onInfoClick,
+            reorderActions = reorderActions,
             onResetSwipe = {
                 swipeResetVersion += 1
             },
@@ -203,6 +213,7 @@ fun ProjectRow(
     onDelete: () -> Unit,
     onToggleMultiSelect: () -> Unit,
     onInfoClick: () -> Unit,
+    reorderActions: ProjectReorderActions? = null,
     onResetSwipe: () -> Unit = {},
 ) {
     Card(
@@ -256,7 +267,8 @@ fun ProjectRow(
                 if (!isMultiSelectMode) {
                     ProjectActionButtons(
                         onInfoClick = onInfoClick,
-                        onDelete = onDelete
+                        onDelete = onDelete,
+                        reorderActions = reorderActions
                     )
                 }
             }

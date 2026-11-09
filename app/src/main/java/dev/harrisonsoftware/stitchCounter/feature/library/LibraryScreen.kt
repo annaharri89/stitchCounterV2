@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.harrisonsoftware.stitchCounter.R
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import dev.harrisonsoftware.stitchCounter.feature.destinations.SupportAppScreenDestination
 import dev.harrisonsoftware.stitchCounter.feature.navigation.RootNavGraph
@@ -57,7 +58,10 @@ fun LibraryScreen(
     val projects by viewModel.projects.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val hasSupported by supportAppViewModel.hasSupported.collectAsStateWithLifecycle()
+    val projectSortOrder by supportAppViewModel.projectSortOrder.collectAsStateWithLifecycle()
     var showNewProjectDialog by remember { mutableStateOf(false) }
+
+    val isCustomOrderMode = projectSortOrder == ProjectSortOrder.CUSTOM
 
     val currentSheet by rootNavigationViewModel.currentSheet.collectAsStateWithLifecycle()
 
@@ -77,6 +81,8 @@ fun LibraryScreen(
                     onSupportClick = { navigator.navigate(SupportAppScreenDestination) },
                     hasSupported = hasSupported,
                     onEnterMultiSelect = { viewModel.toggleMultiSelectMode() },
+                    currentSortOrder = projectSortOrder,
+                    onSortOrderChange = { viewModel.setProjectSortOrder(it) },
                     hasProjects = projects.isNotEmpty()
                 )
             }
@@ -108,6 +114,7 @@ fun LibraryScreen(
                             .padding(paddingValues)
                     )
                 }
+
                 projects.isEmpty() -> {
                     EmptyLibraryState(
                         modifier = Modifier
@@ -115,11 +122,14 @@ fun LibraryScreen(
                             .padding(paddingValues)
                     )
                 }
+
                 else -> {
-                    LibraryProjectCollection(
+                    libraryProjectCollection(
                         projects = projects,
                         selectedProjectIds = uiState.selectedProjectIds,
                         isMultiSelectMode = uiState.isMultiSelectMode,
+                        projectSortOrder = projectSortOrder,
+                        isCustomOrderMode = isCustomOrderMode,
                         currentSheet = currentSheet,
                         contentPadding = PaddingValues(
                             top = paddingValues.calculateTopPadding(),
@@ -137,6 +147,9 @@ fun LibraryScreen(
                         onSelect = { project -> viewModel.toggleProjectSelection(project.id) },
                         onDelete = { project -> viewModel.requestDelete(project) },
                         onToggleMultiSelect = { viewModel.toggleMultiSelectMode() },
+                        onMoveProject = if (isCustomOrderMode) {
+                            { project, direction -> viewModel.moveProject(project.id, direction) }
+                        } else null,
                         onInfoClick = { project ->
                             if (!uiState.isMultiSelectMode && project.id > 0) {
                                 rootNavigationViewModel.showBottomSheet(
