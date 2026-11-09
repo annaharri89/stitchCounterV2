@@ -6,10 +6,10 @@ import androidx.room.PrimaryKey
 
 /**
  * Room entity representing a knitting/crochet project stored in the local database.
- * 
+ *
  * This entity maps to the "entry" table and contains all the necessary fields
  * to track a project's progress including stitch counts, row counts, and adjustments.
- * 
+ *
  * @property id Primary key, auto-generated unique identifier
  * @property type Project type: "single" for single counter or "double" for double counter
  * @property title User-defined project name or title
@@ -63,5 +63,11 @@ data class ProjectEntity(
 
     @ColumnInfo(name = "total_stitches_ever")
     val totalStitchesEver: Int = 0,
-)
 
+    /**
+     * User-defined sort order for custom drag-and-drop ordering.
+     * Default is 0 (uses creation order via _id fallback).
+     */
+    @ColumnInfo(name = "sort_order")
+    val sortOrder: Int = 0,
+)
