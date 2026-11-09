@@ -4,15 +4,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.harrisonsoftware.stitchCounter.Constants
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectMoveDirection
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
 import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteProject
 import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteProjects
+import dev.harrisonsoftware.stitchCounter.domain.usecase.MoveProjectInCustomOrder
 import dev.harrisonsoftware.stitchCounter.domain.usecase.ObserveProjects
+import dev.harrisonsoftware.stitchCounter.domain.usecase.ObserveProjectsByCustomOrder
+import dev.harrisonsoftware.stitchCounter.data.repo.AppPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -29,10 +36,24 @@ data class LibraryUiState(
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     observeProjects: ObserveProjects,
+    observeProjectsByCustomOrder: ObserveProjectsByCustomOrder,
     private val deleteProject: DeleteProject,
     private val deleteProjects: DeleteProjects,
+    private val moveProjectInCustomOrder: MoveProjectInCustomOrder,
+    private val appPreferencesRepository: AppPreferencesRepository,
 ) : ViewModel() {
-    val projects: StateFlow<List<Project>> = observeProjects()
+
+    private val projectsFlow: StateFlow<List<Project>> = combine(
+        observeProjects(),
+        observeProjectsByCustomOrder(),
+        appPreferencesRepository.projectSortOrder
+    ) { defaultProjects, customProjects, sortOrder ->
+        when (sortOrder) {
+            ProjectSortOrder.CUSTOM -> customProjects
+            ProjectSortOrder.DESCENDING -> defaultProjects.reversed()
+            else -> defaultProjects
+        }
+    }
         .onEach {
             if (_uiState.value.isLoading) {
                 _uiState.value = _uiState.value.copy(isLoading = false)
@@ -42,6 +63,23 @@ class LibraryViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(LibraryUiState())
     val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
+
+    val projects: StateFlow<List<Project>> = projectsFlow
+
+    fun moveProject(projectId: Int, direction: ProjectMoveDirection) {
+        viewModelScope.launch {
+            val currentSortOrder = appPreferencesRepository.projectSortOrder.first()
+            if (currentSortOrder == ProjectSortOrder.CUSTOM) {
+                moveProjectInCustomOrder(projects.value, projectId, direction)
+            }
+        }
+    }
+
+    fun setProjectSortOrder(order: ProjectSortOrder) {
+        viewModelScope.launch {
+            appPreferencesRepository.setProjectSortOrder(order)
+        }
+    }
 
     fun toggleMultiSelectMode() {
         _uiState.value = _uiState.value.copy(
@@ -85,7 +123,13 @@ class LibraryViewModel @Inject constructor(
         val projectsToDelete = projects.value.filter { it.id in selectedIds }
         if (projectsToDelete.isNotEmpty()) {
             Timber.tag(Constants.LOG_TAG_LIBRARY_VIEW_MODEL)
-                .i("event=delete_requested mode=bulk selectedCount=${projectsToDelete.size} selectedIds=[${projectsToDelete.joinToString(",") { it.id.toString() }}]")
+                .i(
+                    "event=delete_requested mode=bulk selectedCount=${projectsToDelete.size} selectedIds=[${
+                        projectsToDelete.joinToString(
+                            ","
+                        ) { it.id.toString() }
+                    }]"
+                )
             _uiState.value = _uiState.value.copy(
                 showDeleteConfirmation = true,
                 projectsToDelete = projectsToDelete
@@ -98,11 +142,11 @@ class LibraryViewModel @Inject constructor(
         Timber.tag(Constants.LOG_TAG_LIBRARY_VIEW_MODEL)
             .i("event=delete_confirmed mode=${if (projectsToDelete.size == 1) "single" else "bulk"} count=${projectsToDelete.size}")
         if (projectsToDelete.size == 1) {
-            viewModelScope.launch { 
+            viewModelScope.launch {
                 deleteProject(projectsToDelete.first())
             }
         } else {
-            viewModelScope.launch { 
+            viewModelScope.launch {
                 deleteProjects(projectsToDelete)
             }
         }
@@ -124,4 +168,3 @@ class LibraryViewModel @Inject constructor(
         )
     }
 }
-
