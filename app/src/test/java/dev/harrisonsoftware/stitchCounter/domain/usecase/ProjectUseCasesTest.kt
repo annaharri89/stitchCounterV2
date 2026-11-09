@@ -2,6 +2,8 @@ package dev.harrisonsoftware.stitchCounter.domain.usecase
 
 import dev.harrisonsoftware.stitchCounter.data.repo.ProjectRepository
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectMoveDirection
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrderAssignment
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -163,5 +165,30 @@ class ProjectUseCasesTest {
         assertEquals(UpdateProjectDetailResult.InvalidRowsPerRepeat, result)
         coVerify(exactly = 0) { repository.updateProjectDetailValues(any(), any(), any(), any(), any(), any(), any()) }
         coVerify(exactly = 0) { repository.updateRowAndRepeatProjectDetailValues(any(), any(), any(), any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `MoveProjectInCustomOrder saves reassigned sort orders`() = runTest {
+        val projects = listOf(
+            Project(id = 1, type = ProjectType.SINGLE, title = "A", sortOrder = 0),
+            Project(id = 2, type = ProjectType.SINGLE, title = "B", sortOrder = 1),
+        )
+
+        MoveProjectInCustomOrder(repository)(projects, 2, ProjectMoveDirection.UP)
+
+        coVerify(exactly = 1) {
+            repository.updateSortOrders(
+                listOf(ProjectSortOrderAssignment(2, 0), ProjectSortOrderAssignment(1, 1))
+            )
+        }
+    }
+
+    @Test
+    fun `MoveProjectInCustomOrder does not touch repository when move is impossible`() = runTest {
+        val projects = listOf(Project(id = 1, type = ProjectType.SINGLE, title = "A", sortOrder = 0))
+
+        MoveProjectInCustomOrder(repository)(projects, 1, ProjectMoveDirection.UP)
+
+        coVerify(exactly = 0) { repository.updateSortOrders(any()) }
     }
 }

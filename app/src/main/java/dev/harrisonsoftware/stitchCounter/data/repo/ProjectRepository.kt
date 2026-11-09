@@ -2,17 +2,18 @@ package dev.harrisonsoftware.stitchCounter.data.repo
 
 import dev.harrisonsoftware.stitchCounter.data.local.ProjectDao
 import dev.harrisonsoftware.stitchCounter.data.local.ProjectEntity
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrderAssignment
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Repository implementation for managing knitting/crochet projects.
- * 
+ *
  * This repository implements the Repository pattern, providing a clean abstraction
  * over the data layer. It acts as a single source of truth for project data and
  * encapsulates the complexity of data access operations.
- * 
+ *
  * The repository is marked as a Singleton to ensure a single instance across the app
  * and uses dependency injection to receive the ProjectDao.
  */
@@ -21,14 +22,32 @@ class ProjectRepository @Inject constructor(
     private val projectDao: ProjectDao
 ) {
     /**
-     * Observes all projects with reactive updates.
-     * 
+     * Observes all projects ordered by ID (ascending).
+     *
      * Returns a Flow that automatically emits updated project lists whenever
      * the database changes. This enables reactive UI updates without manual refresh.
-     * 
+     *
      * @return Flow<List<ProjectEntity>> Reactive stream of all projects
      */
     fun observeProjects(): Flow<List<ProjectEntity>> = projectDao.observeAll()
+
+    /**
+     * Observes all projects ordered by user-defined sort order (custom drag-and-drop).
+     *
+     * Returns a Flow that automatically emits updated project lists whenever
+     * the sort_order values change in the database.
+     *
+     * @return Flow<List<ProjectEntity>> Reactive stream of projects in custom order
+     */
+    fun observeProjectsByCustomOrder(): Flow<List<ProjectEntity>> = projectDao.observeAllByCustomOrder()
+
+    /**
+     * Updates the user-defined sort order for a project.
+     */
+    suspend fun updateSortOrder(id: Int, sortOrder: Int) = projectDao.updateSortOrder(id, sortOrder)
+
+    suspend fun updateSortOrders(assignments: List<ProjectSortOrderAssignment>) =
+        projectDao.updateSortOrders(assignments.associate { it.projectId to it.sortOrder })
 
     /**
      * Retrieves a specific project by its unique ID.
@@ -152,4 +171,3 @@ class ProjectRepository @Inject constructor(
         )
     }
 }
-

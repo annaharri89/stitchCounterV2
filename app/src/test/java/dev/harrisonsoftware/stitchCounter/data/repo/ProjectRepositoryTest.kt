@@ -1,6 +1,7 @@
 package dev.harrisonsoftware.stitchCounter.data.repo
 
 import dev.harrisonsoftware.stitchCounter.data.local.ProjectDao
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrderAssignment
 import dev.harrisonsoftware.stitchCounter.data.local.ProjectEntity
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -183,5 +184,19 @@ class ProjectRepositoryTest {
                 updatedAt = 4L,
             )
         }
+    }
+
+    @Test
+    fun `updateSortOrder delegates to dao`() = runTest {
+        repository.updateSortOrder(id = 5, sortOrder = 10)
+        coVerify { projectDao.updateSortOrder(id = 5, sortOrder = 10) }
+    }
+
+    @Test
+    fun `updateSortOrders delegates assignments to dao as a map`() = runTest {
+        repository.updateSortOrders(
+            listOf(ProjectSortOrderAssignment(1, 0), ProjectSortOrderAssignment(2, 1))
+        )
+        coVerify { projectDao.updateSortOrders(mapOf(1 to 0, 2 to 1)) }
     }
 }

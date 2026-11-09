@@ -5,6 +5,8 @@ import dev.harrisonsoftware.stitchCounter.data.repo.ProjectRepository
 import dev.harrisonsoftware.stitchCounter.domain.mapper.toDomain
 import dev.harrisonsoftware.stitchCounter.domain.mapper.toEntity
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectMoveDirection
+import dev.harrisonsoftware.stitchCounter.domain.model.calculateSortOrderAssignmentsAfterMove
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import dev.harrisonsoftware.stitchCounter.domain.validation.ProjectValidator
 import dev.harrisonsoftware.stitchCounter.logging.projectDataInfo
@@ -20,6 +22,30 @@ class ObserveProjects @Inject constructor(
     private val repo: ProjectRepository
 ) {
     operator fun invoke(): Flow<List<Project>> = repo.observeProjects().map { list -> list.map { it.toDomain() } }
+}
+
+@Singleton
+class ObserveProjectsByCustomOrder @Inject constructor(
+    private val repo: ProjectRepository
+) {
+    operator fun invoke(): Flow<List<Project>> =
+        repo.observeProjectsByCustomOrder().map { list -> list.map { it.toDomain() } }
+}
+
+@Singleton
+class MoveProjectInCustomOrder @Inject constructor(
+    private val repo: ProjectRepository
+) {
+    suspend operator fun invoke(
+        projectsInCustomOrder: List<Project>,
+        projectId: Int,
+        direction: ProjectMoveDirection
+    ) {
+        val assignments = calculateSortOrderAssignmentsAfterMove(projectsInCustomOrder, projectId, direction)
+        if (assignments.isNotEmpty()) {
+            repo.updateSortOrders(assignments)
+        }
+    }
 }
 
 @Singleton
