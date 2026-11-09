@@ -21,7 +21,7 @@ import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.AdaptiveLayo
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.CounterHapticFeedbackProvider
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.KeepScreenOnEffect
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.LoadFailureContent
-import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.ProjectDetailsFAB
+import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.EditProjectButton
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.ResetConfirmationDialog
 
 @Composable
@@ -76,7 +76,7 @@ fun RowAndRepeat(
             val topBarContent: (@Composable () -> Unit)? =
                 if (state.id > 0 && onNavigateToDetail != null) {
                     {
-                        ProjectDetailsFAB(
+                        EditProjectButton(
                             onClick = { onNavigateToDetail(state.id) },
                             compact = isWideLayout
                         )
