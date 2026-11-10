@@ -79,6 +79,14 @@ internal fun customOrderLazyColumn(
     }
 }
 
+internal fun newProjectScrollTargetIndex(sortOrder: ProjectSortOrder, projectCount: Int): Int {
+    val lastIndex = (projectCount - 1).coerceAtLeast(0)
+    return when (sortOrder) {
+        ProjectSortOrder.DESCENDING -> 0
+        ProjectSortOrder.ASCENDING, ProjectSortOrder.CUSTOM -> lastIndex
+    }
+}
+
 /**
  * Single owner of the "a project was just created, scroll to it" behavior.
  *
@@ -120,10 +128,7 @@ internal fun newProjectScrollEffect(
             projectCount > baseline -> {
                 baselineCount = null
                 val lastIndex = projectCount - 1
-                val target = when (latestSortOrder) {
-                    ProjectSortOrder.ASCENDING -> lastIndex
-                    else -> 0
-                }.coerceIn(0, lastIndex)
+                val target = newProjectScrollTargetIndex(latestSortOrder, projectCount)
 
                 val firstVisible = latestFirstVisibleIndex()
                 if (abs(target - firstVisible) > NEW_PROJECT_SNAP_DISTANCE) {
