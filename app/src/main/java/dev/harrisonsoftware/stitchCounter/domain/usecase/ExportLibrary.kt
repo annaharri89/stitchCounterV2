@@ -48,6 +48,7 @@ class ExportLibrary @Inject constructor(
                     updatedAt = project.updatedAt,
                     completedAt = project.completedAt,
                     totalStitchesEver = project.totalStitchesEver,
+                    sortOrder = project.sortOrder,
                 )
             }
             

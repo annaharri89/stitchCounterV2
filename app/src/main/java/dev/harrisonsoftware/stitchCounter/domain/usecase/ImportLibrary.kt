@@ -2,6 +2,7 @@ package dev.harrisonsoftware.stitchCounter.domain.usecase
 
 import dev.harrisonsoftware.stitchCounter.data.backup.BACKUP_FORMAT_VERSION_1
 import dev.harrisonsoftware.stitchCounter.data.backup.BACKUP_FORMAT_VERSION_2
+import dev.harrisonsoftware.stitchCounter.data.backup.BackupProject
 import dev.harrisonsoftware.stitchCounter.data.backup.BackupManagerError
 import dev.harrisonsoftware.stitchCounter.data.backup.BackupNote
 import dev.harrisonsoftware.stitchCounter.data.backup.BackupZipExtractionResult
@@ -23,6 +24,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private val SUPPORTED_BACKUP_VERSIONS = setOf(BACKUP_FORMAT_VERSION_1, BACKUP_FORMAT_VERSION_2)
+
+private fun List<BackupProject>.sortedInCustomOrder(): List<BackupProject> =
+    sortedWith(compareBy({ it.sortOrder ?: 0 }, { it.id }))
 
 @Singleton
 class ImportLibrary @Inject constructor(
@@ -60,7 +64,7 @@ class ImportLibrary @Inject constructor(
                     val importedProjects = mutableListOf<Project>()
                     val failedProjects = mutableListOf<String>()
                     
-                    extraction.backupData.projects.forEach { backupProject ->
+                    extraction.backupData.projects.sortedInCustomOrder().forEach { backupProject ->
                         try {
                             val imagePaths = mutableListOf<String>()
 
@@ -92,6 +96,7 @@ class ImportLibrary @Inject constructor(
                                 updatedAt = if (backupProject.updatedAt > 0L) backupProject.updatedAt else now,
                                 completedAt = backupProject.completedAt,
                                 totalStitchesEver = backupProject.totalStitchesEver,
+                                sortOrder = backupProject.sortOrder ?: 0,
                             )
 
                             val newId = projectRepository.upsert(project.toEntity())
