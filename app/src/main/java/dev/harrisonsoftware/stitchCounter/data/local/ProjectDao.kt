@@ -157,6 +157,9 @@ interface ProjectDao {
     @Query("UPDATE entry SET sort_order = :sortOrder WHERE _id = :id")
     suspend fun updateSortOrder(id: Int, sortOrder: Int)
 
+    @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM entry")
+    suspend fun getNextSortOrder(): Int
+
     @Transaction
     suspend fun updateSortOrders(sortOrdersByProjectId: Map<Int, Int>) {
         sortOrdersByProjectId.forEach { (id, sortOrder) -> updateSortOrder(id, sortOrder) }

@@ -56,8 +56,16 @@ class ProjectRepository @Inject constructor(
 
     /**
      * Creates a new project or updates an existing one.
+     * New projects (id == 0) are appended to the end of the custom order.
      */
-    suspend fun upsert(entity: ProjectEntity): Long = projectDao.upsert(entity)
+    suspend fun upsert(entity: ProjectEntity): Long {
+        val entityToSave = if (entity.id == 0) {
+            entity.copy(sortOrder = projectDao.getNextSortOrder())
+        } else {
+            entity
+        }
+        return projectDao.upsert(entityToSave)
+    }
 
     /**
      * Deletes a project from the database.
