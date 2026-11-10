@@ -58,7 +58,7 @@ fun LibraryScreen(
     val projects by viewModel.projects.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val hasSupported by supportAppViewModel.hasSupported.collectAsStateWithLifecycle()
-    val projectSortOrder by supportAppViewModel.projectSortOrder.collectAsStateWithLifecycle()
+    val projectSortOrder by viewModel.projectSortOrder.collectAsStateWithLifecycle()
     var showNewProjectDialog by remember { mutableStateOf(false) }
 
     val isCustomOrderMode = projectSortOrder == ProjectSortOrder.CUSTOM

@@ -111,6 +111,15 @@ class LibraryViewModelSortOrderTest {
     }
 
     @Test
+    fun `projectSortOrder exposes the stored sort order`() = runTest {
+        sortOrderFlow.value = ProjectSortOrder.DESCENDING
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.projectSortOrder.collect {} }
+
+        assertEquals(ProjectSortOrder.DESCENDING, viewModel.projectSortOrder.value)
+    }
+
+    @Test
     fun `setProjectSortOrder calls repository`() = runTest {
         val viewModel = createViewModel()
         viewModel.setProjectSortOrder(ProjectSortOrder.CUSTOM)

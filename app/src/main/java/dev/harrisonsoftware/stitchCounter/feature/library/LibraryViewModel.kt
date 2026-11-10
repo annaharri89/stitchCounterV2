@@ -66,6 +66,9 @@ class LibraryViewModel @Inject constructor(
 
     val projects: StateFlow<List<Project>> = projectsFlow
 
+    val projectSortOrder: StateFlow<ProjectSortOrder> = appPreferencesRepository.projectSortOrder
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProjectSortOrder.ASCENDING)
+
     fun moveProject(projectId: Int, direction: ProjectMoveDirection) {
         viewModelScope.launch {
             val currentSortOrder = appPreferencesRepository.projectSortOrder.first()
