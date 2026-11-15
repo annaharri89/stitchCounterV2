@@ -124,12 +124,11 @@ fun LibraryScreen(
                 }
 
                 else -> {
-                    libraryProjectCollection(
+                    LibraryProjectCollection(
                         projects = projects,
                         selectedProjectIds = uiState.selectedProjectIds,
                         isMultiSelectMode = uiState.isMultiSelectMode,
                         projectSortOrder = projectSortOrder,
-                        isCustomOrderMode = isCustomOrderMode,
                         currentSheet = currentSheet,
                         contentPadding = PaddingValues(
                             top = paddingValues.calculateTopPadding(),

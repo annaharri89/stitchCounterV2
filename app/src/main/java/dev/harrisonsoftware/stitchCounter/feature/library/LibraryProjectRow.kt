@@ -24,7 +24,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,16 +36,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.harrisonsoftware.stitchCounter.R
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
-import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
-import dev.harrisonsoftware.stitchCounter.ui.theme.StitchCounterV3Theme
 import kotlin.math.roundToInt
 
 internal enum class ProjectRowSwipeState {
@@ -275,34 +271,6 @@ fun ProjectRow(
             ProjectStatsContent(
                 project = project,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ProjectRowPreview() {
-    StitchCounterV3Theme {
-        Surface {
-            ProjectRow(
-                project = Project(
-                    id = 1,
-                    type = ProjectType.SINGLE,
-                    title = "Cable Hat",
-                    notes = "Needle size 5mm",
-                    stitchCounterNumber = 84,
-                    rowCounterNumber = 18,
-                    totalRows = 72
-                ),
-                isSelected = false,
-                isMultiSelectMode = false,
-                isSwipeRevealed = false,
-                onOpen = {},
-                onSelect = {},
-                onDelete = {},
-                onToggleMultiSelect = {},
-                onInfoClick = {}
             )
         }
     }

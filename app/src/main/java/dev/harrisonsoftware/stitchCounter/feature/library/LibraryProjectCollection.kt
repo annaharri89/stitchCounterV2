@@ -33,14 +33,13 @@ internal fun tallestLibraryProjectHeightRememberKey(isMultiSelectMode: Boolean):
     isMultiSelectMode
 
 @Composable
-internal fun libraryProjectCollection(
+internal fun LibraryProjectCollection(
     projects: List<Project>,
     selectedProjectIds: Set<Int>,
     isMultiSelectMode: Boolean,
     currentSheet: SheetScreen?,
     contentPadding: PaddingValues,
     projectSortOrder: ProjectSortOrder = ProjectSortOrder.ASCENDING,
-    isCustomOrderMode: Boolean = false,
     onOpen: (Project) -> Unit,
     onSelect: (Project) -> Unit,
     onDelete: (Project) -> Unit,
@@ -50,58 +49,6 @@ internal fun libraryProjectCollection(
 ) {
     val isLandscape = LocalConfiguration.current.orientation == AndroidConfiguration.ORIENTATION_LANDSCAPE
 
-    if (isCustomOrderMode && !isLandscape) {
-        customOrderLazyColumn(
-            projects = projects,
-            contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(PROJECT_SPACING),
-            equalHeightModifier = Modifier,
-            selectedProjectIds = selectedProjectIds,
-            isMultiSelectMode = isMultiSelectMode,
-            currentSheet = currentSheet,
-            onOpen = { project -> onOpen(project) },
-            onSelect = { project -> onSelect(project) },
-            onDelete = { project -> onDelete(project) },
-            onToggleMultiSelect = onToggleMultiSelect,
-            onInfoClick = { project -> onInfoClick(project) },
-            projectSortOrder = projectSortOrder,
-            onMoveProject = onMoveProject
-        )
-    } else {
-        standardLibraryCollection(
-            projects = projects,
-            selectedProjectIds = selectedProjectIds,
-            isMultiSelectMode = isMultiSelectMode,
-            currentSheet = currentSheet,
-            contentPadding = contentPadding,
-            isLandscape = isLandscape,
-            projectSortOrder = projectSortOrder,
-            onOpen = { project -> onOpen(project) },
-            onSelect = { project -> onSelect(project) },
-            onDelete = { project -> onDelete(project) },
-            onToggleMultiSelect = onToggleMultiSelect,
-            onInfoClick = { project -> onInfoClick(project) },
-            onMoveProject = onMoveProject
-        )
-    }
-}
-
-@Composable
-private fun standardLibraryCollection(
-    projects: List<Project>,
-    selectedProjectIds: Set<Int>,
-    isMultiSelectMode: Boolean,
-    currentSheet: SheetScreen?,
-    contentPadding: PaddingValues,
-    isLandscape: Boolean,
-    projectSortOrder: ProjectSortOrder,
-    onOpen: (Project) -> Unit,
-    onSelect: (Project) -> Unit,
-    onDelete: (Project) -> Unit,
-    onToggleMultiSelect: () -> Unit,
-    onInfoClick: (Project) -> Unit,
-    onMoveProject: ((Project, ProjectMoveDirection) -> Unit)?
-) {
     // Hoisted OUTSIDE the key block so landscape item heights aren't re-measured from 0
     // when the sort order changes.
     val tallestProjectHeightPx = remember(tallestLibraryProjectHeightRememberKey(isMultiSelectMode)) {
@@ -113,7 +60,7 @@ private fun standardLibraryCollection(
     // new order + item 0: no old scroll position is ever applied to the new order.
     // Items are keyed by project.id only, so keys never depend on sort order.
     key(projectSortOrder) {
-        standardLibraryCollectionContent(
+        LibraryCollectionContent(
             projects = projects,
             selectedProjectIds = selectedProjectIds,
             isMultiSelectMode = isMultiSelectMode,
@@ -133,7 +80,7 @@ private fun standardLibraryCollection(
 }
 
 @Composable
-private fun standardLibraryCollectionContent(
+private fun LibraryCollectionContent(
     projects: List<Project>,
     selectedProjectIds: Set<Int>,
     isMultiSelectMode: Boolean,
@@ -152,7 +99,7 @@ private fun standardLibraryCollectionContent(
     val lazyListState = rememberLazyListState()
     val lazyGridState = rememberLazyGridState()
 
-    newProjectScrollEffect(
+    NewProjectScrollEffect(
         projectCount = projects.size,
         isSheetOpen = currentSheet != null,
         projectSortOrder = projectSortOrder,
@@ -192,7 +139,7 @@ private fun standardLibraryCollectionContent(
             verticalArrangement = Arrangement.spacedBy(PROJECT_SPACING)
         ) {
             itemsIndexed(projects, key = { _, project -> project.id }) { index, project ->
-                libraryProjectItem(
+                LibraryProjectItem(
                     modifier = equalHeightModifier,
                     project = project,
                     selectedProjectIds = selectedProjectIds,
@@ -214,7 +161,7 @@ private fun standardLibraryCollectionContent(
             verticalArrangement = Arrangement.spacedBy(PROJECT_SPACING)
         ) {
             itemsIndexed(projects, key = { _, project -> project.id }) { index, project ->
-                libraryProjectItem(
+                LibraryProjectItem(
                     modifier = equalHeightModifier,
                     project = project,
                     selectedProjectIds = selectedProjectIds,
@@ -232,7 +179,7 @@ private fun standardLibraryCollectionContent(
 }
 
 @Composable
-internal fun libraryProjectItem(
+internal fun LibraryProjectItem(
     modifier: Modifier = Modifier,
     project: Project,
     selectedProjectIds: Set<Int>,
