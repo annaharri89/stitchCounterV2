@@ -23,10 +23,8 @@ object DatabaseMigrations {
 
     val MIGRATION_2_3: Migration = object : Migration(2, 3) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            // Add sort_order column with default = 0 for existing rows
             db.execSQL("ALTER TABLE entry ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
 
-            // Backfill: set sort_order = _id for existing projects
             db.execSQL("UPDATE entry SET sort_order = _id")
         }
     }

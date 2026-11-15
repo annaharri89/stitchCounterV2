@@ -18,11 +18,6 @@ data class Project(
     val updatedAt: Long = System.currentTimeMillis(),
     val completedAt: Long? = null,
     val totalStitchesEver: Int = 0,
-
-    /**
-     * User-defined sort order for custom drag-and-drop ordering.
-     * Default is 0 (uses creation order via _id fallback).
-     */
     val sortOrder: Int = 0,
 )
 

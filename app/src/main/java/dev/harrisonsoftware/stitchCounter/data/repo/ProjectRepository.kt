@@ -31,19 +31,8 @@ class ProjectRepository @Inject constructor(
      */
     fun observeProjects(): Flow<List<ProjectEntity>> = projectDao.observeAll()
 
-    /**
-     * Observes all projects ordered by user-defined sort order (custom drag-and-drop).
-     *
-     * Returns a Flow that automatically emits updated project lists whenever
-     * the sort_order values change in the database.
-     *
-     * @return Flow<List<ProjectEntity>> Reactive stream of projects in custom order
-     */
     fun observeProjectsByCustomOrder(): Flow<List<ProjectEntity>> = projectDao.observeAllByCustomOrder()
 
-    /**
-     * Updates the user-defined sort order for a project.
-     */
     suspend fun updateSortOrder(id: Int, sortOrder: Int) = projectDao.updateSortOrder(id, sortOrder)
 
     suspend fun updateSortOrders(assignments: List<ProjectSortOrderAssignment>) =

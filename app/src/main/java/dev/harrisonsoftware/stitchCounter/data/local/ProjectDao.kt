@@ -26,11 +26,6 @@ interface ProjectDao {
     @Query("SELECT * FROM entry ORDER BY _id ASC")
     fun observeAll(): Flow<List<ProjectEntity>>
 
-    /**
-     * Observes all projects ordered by user-defined sort order (custom drag-and-drop).
-     *
-     * @return Flow<List<ProjectEntity>> Reactive stream of projects in custom order
-     */
     @Query("SELECT * FROM entry ORDER BY sort_order ASC, _id ASC")
     fun observeAllByCustomOrder(): Flow<List<ProjectEntity>>
 
@@ -151,9 +146,6 @@ interface ProjectDao {
         updatedAt: Long
     )
 
-    /**
-     * Updates the user-defined sort order for a project.
-     */
     @Query("UPDATE entry SET sort_order = :sortOrder WHERE _id = :id")
     suspend fun updateSortOrder(id: Int, sortOrder: Int)
 
