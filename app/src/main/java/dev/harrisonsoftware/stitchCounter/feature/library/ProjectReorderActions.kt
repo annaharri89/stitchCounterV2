@@ -1,8 +1,5 @@
 package dev.harrisonsoftware.stitchCounter.feature.library
 
-import dev.harrisonsoftware.stitchCounter.domain.model.Project
-import dev.harrisonsoftware.stitchCounter.domain.model.ProjectMoveDirection
-
 data class ProjectReorderActions(
     val canMoveUp: Boolean,
     val canMoveDown: Boolean,
@@ -10,16 +7,13 @@ data class ProjectReorderActions(
     val onMoveDown: () -> Unit
 )
 
-internal fun projectReorderActionsOrNull(
+internal fun projectReorderActions(
     projectIndex: Int,
     projectCount: Int,
-    project: Project,
-    onMoveProject: ((Project, ProjectMoveDirection) -> Unit)?
-): ProjectReorderActions? = onMoveProject?.let { moveProject ->
-    ProjectReorderActions(
-        canMoveUp = projectIndex > 0,
-        canMoveDown = projectIndex < projectCount - 1,
-        onMoveUp = { moveProject(project, ProjectMoveDirection.UP) },
-        onMoveDown = { moveProject(project, ProjectMoveDirection.DOWN) }
-    )
-}
+    onMoveToIndex: (Int) -> Unit
+): ProjectReorderActions = ProjectReorderActions(
+    canMoveUp = projectIndex > 0,
+    canMoveDown = projectIndex < projectCount - 1,
+    onMoveUp = { onMoveToIndex(projectIndex - 1) },
+    onMoveDown = { onMoveToIndex(projectIndex + 1) }
+)
