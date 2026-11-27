@@ -10,10 +10,8 @@ import dev.harrisonsoftware.stitchCounter.domain.model.calculateSortOrderAssignm
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import dev.harrisonsoftware.stitchCounter.domain.validation.ProjectValidator
 import dev.harrisonsoftware.stitchCounter.logging.projectDataInfo
-import dev.harrisonsoftware.stitchCounter.logging.projectDataWarn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -228,21 +226,4 @@ sealed interface UpdateProjectDetailResult {
     data object InvalidTitle : UpdateProjectDetailResult
     data object InvalidTotalRows : UpdateProjectDetailResult
     data object InvalidRowsPerRepeat : UpdateProjectDetailResult
-}
-
-private fun deleteProjectImageFiles(
-    imagePaths: List<String>,
-    fileSystemProvider: FileSystemProvider,
-) {
-    val filesDirectory = fileSystemProvider.getFilesDirectory()
-    for (relativePath in imagePaths) {
-        try {
-            val imageFile = File(filesDirectory, relativePath)
-            if (imageFile.exists()) {
-                imageFile.delete()
-            }
-        } catch (e: Exception) {
-            projectDataWarn("delete_image_failed path=$relativePath", e)
-        }
-    }
 }
