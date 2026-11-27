@@ -238,6 +238,8 @@
     <string name="cd_move_project_up">Move up</string>
     <string name="cd_move_project_down">Move down</string>
     <string name="cd_project_reorder">Drag to reorder</string>
+    <string name="snackbar_switched_to_custom_order">Switched to custom order</string>
+    <string name="action_undo">Undo</string>
 
     <!-- Row & Repeat counter -->
     <string name="row_and_repeat_rows_per_repeat_label">Rows per repeat</string>
