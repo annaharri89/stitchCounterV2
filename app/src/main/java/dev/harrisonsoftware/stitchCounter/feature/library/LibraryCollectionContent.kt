@@ -14,7 +14,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -84,11 +86,11 @@ internal fun LibraryCollectionContent(
     val displayedProjects = dragOrderedProjectIds.mapNotNull { projectsById[it] }
 
     val onDragStopped: (Int) -> Unit = { projectId ->
-        val toIndex = dragOrderedProjectIds.indexOf(projectId)
-        if (toIndex >= 0 && toIndex != projectIdOrder.indexOf(projectId)) {
+        projectDropTargetIndexOrNull(projectIdOrder, dragOrderedProjectIds, projectId)?.let { toIndex ->
             onMoveProject(projectId, toIndex)
         }
     }
+    val latestOnDragStopped by rememberUpdatedState(onDragStopped)
 
     val projectItem: @Composable (Project, Int, Int, Modifier) -> Unit =
         { project, index, projectCount, dragHandleModifier ->
@@ -127,7 +129,7 @@ internal fun LibraryCollectionContent(
                         project,
                         index,
                         displayedProjects.size,
-                        Modifier.draggableHandle(onDragStopped = { onDragStopped(project.id) })
+                        Modifier.draggableHandle(onDragStopped = { latestOnDragStopped(project.id) })
                     )
                 }
             }
@@ -148,7 +150,7 @@ internal fun LibraryCollectionContent(
                         project,
                         index,
                         displayedProjects.size,
-                        Modifier.draggableHandle(onDragStopped = { onDragStopped(project.id) })
+                        Modifier.draggableHandle(onDragStopped = { latestOnDragStopped(project.id) })
                     )
                 }
             }
