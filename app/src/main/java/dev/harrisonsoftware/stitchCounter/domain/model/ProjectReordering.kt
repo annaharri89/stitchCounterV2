@@ -2,16 +2,18 @@ package dev.harrisonsoftware.stitchCounter.domain.model
 
 data class ProjectSortOrderAssignment(val projectId: Int, val sortOrder: Int)
 
-fun calculateSortOrderAssignmentsAfterMove(
-    projectsInCustomOrder: List<Project>,
-    projectId: Int,
-    direction: ProjectMoveDirection
-): List<ProjectSortOrderAssignment> {
-    val fromIndex = projectsInCustomOrder.indexOfFirst { it.id == projectId }
-    val toIndex = fromIndex + direction.indexOffset
-    if (fromIndex < 0 || toIndex !in projectsInCustomOrder.indices) return emptyList()
+fun List<Project>.toSortOrderAssignments(): List<ProjectSortOrderAssignment> =
+    map { ProjectSortOrderAssignment(projectId = it.id, sortOrder = it.sortOrder) }
 
-    val reorderedProjects = projectsInCustomOrder.toMutableList().apply {
+fun calculateSortOrderAssignmentsAfterMove(
+    displayedProjects: List<Project>,
+    projectId: Int,
+    toIndex: Int
+): List<ProjectSortOrderAssignment> {
+    val fromIndex = displayedProjects.indexOfFirst { it.id == projectId }
+    if (fromIndex < 0 || fromIndex == toIndex || toIndex !in displayedProjects.indices) return emptyList()
+
+    val reorderedProjects = displayedProjects.toMutableList().apply {
         add(toIndex, removeAt(fromIndex))
     }
     return reorderedProjects

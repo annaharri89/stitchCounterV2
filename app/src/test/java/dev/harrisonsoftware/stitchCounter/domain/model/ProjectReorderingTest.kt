@@ -12,8 +12,8 @@ class ProjectReorderingTest {
     private val orderedProjects = listOf(project(1, 0), project(2, 1), project(3, 2))
 
     @Test
-    fun `moving middle project up swaps it with the previous project`() {
-        val assignments = calculateSortOrderAssignmentsAfterMove(orderedProjects, 2, ProjectMoveDirection.UP)
+    fun `moving project up one place swaps it with the previous project`() {
+        val assignments = calculateSortOrderAssignmentsAfterMove(orderedProjects, 2, 0)
 
         assertEquals(
             listOf(ProjectSortOrderAssignment(2, 0), ProjectSortOrderAssignment(1, 1)),
@@ -22,8 +22,8 @@ class ProjectReorderingTest {
     }
 
     @Test
-    fun `moving middle project down swaps it with the next project`() {
-        val assignments = calculateSortOrderAssignmentsAfterMove(orderedProjects, 2, ProjectMoveDirection.DOWN)
+    fun `moving project down one place swaps it with the next project`() {
+        val assignments = calculateSortOrderAssignmentsAfterMove(orderedProjects, 2, 2)
 
         assertEquals(
             listOf(ProjectSortOrderAssignment(3, 1), ProjectSortOrderAssignment(2, 2)),
@@ -32,30 +32,45 @@ class ProjectReorderingTest {
     }
 
     @Test
-    fun `moving first project up returns no assignments`() {
-        assertTrue(calculateSortOrderAssignmentsAfterMove(orderedProjects, 1, ProjectMoveDirection.UP).isEmpty())
+    fun `moving first project to the end shifts every other project up`() {
+        val assignments = calculateSortOrderAssignmentsAfterMove(orderedProjects, 1, 2)
+
+        assertEquals(
+            listOf(
+                ProjectSortOrderAssignment(2, 0),
+                ProjectSortOrderAssignment(3, 1),
+                ProjectSortOrderAssignment(1, 2)
+            ),
+            assignments
+        )
     }
 
     @Test
-    fun `moving last project down returns no assignments`() {
-        assertTrue(calculateSortOrderAssignmentsAfterMove(orderedProjects, 3, ProjectMoveDirection.DOWN).isEmpty())
+    fun `moving to the same index returns no assignments`() {
+        assertTrue(calculateSortOrderAssignmentsAfterMove(orderedProjects, 2, 1).isEmpty())
+    }
+
+    @Test
+    fun `moving to an index outside the list returns no assignments`() {
+        assertTrue(calculateSortOrderAssignmentsAfterMove(orderedProjects, 1, 3).isEmpty())
+        assertTrue(calculateSortOrderAssignmentsAfterMove(orderedProjects, 1, -1).isEmpty())
     }
 
     @Test
     fun `moving unknown project returns no assignments`() {
-        assertTrue(calculateSortOrderAssignmentsAfterMove(orderedProjects, 99, ProjectMoveDirection.UP).isEmpty())
+        assertTrue(calculateSortOrderAssignmentsAfterMove(orderedProjects, 99, 0).isEmpty())
     }
 
     @Test
     fun `moving in empty list returns no assignments`() {
-        assertTrue(calculateSortOrderAssignmentsAfterMove(emptyList(), 1, ProjectMoveDirection.DOWN).isEmpty())
+        assertTrue(calculateSortOrderAssignmentsAfterMove(emptyList(), 1, 0).isEmpty())
     }
 
     @Test
     fun `tied sort orders are normalized to sequential positions after a move`() {
         val tiedProjects = listOf(project(1, 0), project(2, 0), project(3, 0))
 
-        val assignments = calculateSortOrderAssignmentsAfterMove(tiedProjects, 3, ProjectMoveDirection.UP)
+        val assignments = calculateSortOrderAssignmentsAfterMove(tiedProjects, 3, 1)
 
         assertEquals(
             listOf(ProjectSortOrderAssignment(3, 1), ProjectSortOrderAssignment(2, 2)),
@@ -67,11 +82,31 @@ class ProjectReorderingTest {
     fun `sparse sort orders are renumbered from zero`() {
         val sparseProjects = listOf(project(1, 5), project(2, 9))
 
-        val assignments = calculateSortOrderAssignmentsAfterMove(sparseProjects, 2, ProjectMoveDirection.UP)
+        val assignments = calculateSortOrderAssignmentsAfterMove(sparseProjects, 2, 0)
 
         assertEquals(
             listOf(ProjectSortOrderAssignment(2, 0), ProjectSortOrderAssignment(1, 1)),
             assignments
+        )
+    }
+
+    @Test
+    fun `moving within a differently ordered displayed list seeds sort orders from that list`() {
+        val descendingDisplay = listOf(project(3, 2), project(2, 1), project(1, 0))
+
+        val assignments = calculateSortOrderAssignmentsAfterMove(descendingDisplay, 1, 0)
+
+        assertEquals(
+            listOf(ProjectSortOrderAssignment(3, 1), ProjectSortOrderAssignment(2, 2)),
+            assignments
+        )
+    }
+
+    @Test
+    fun `toSortOrderAssignments captures each project's current sort order`() {
+        assertEquals(
+            listOf(ProjectSortOrderAssignment(1, 5), ProjectSortOrderAssignment(2, 9)),
+            listOf(project(1, 5), project(2, 9)).toSortOrderAssignments()
         )
     }
 }
