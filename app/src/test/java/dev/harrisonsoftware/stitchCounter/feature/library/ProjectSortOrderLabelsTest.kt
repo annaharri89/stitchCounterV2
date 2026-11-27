@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ProjectSortMenuTest {
+class ProjectSortOrderLabelsTest {
 
     @Test
     fun `each sort order maps to its own label`() {
