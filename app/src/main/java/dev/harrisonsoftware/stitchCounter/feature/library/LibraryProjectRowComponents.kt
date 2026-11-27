@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.painter.ColorPainter
 import coil.compose.AsyncImage
@@ -46,6 +47,7 @@ internal fun ProjectImageOrCheckbox(
     project: Project,
     isSelected: Boolean,
     isMultiSelectMode: Boolean,
+    thumbnailSize: Dp,
     onSelect: () -> Unit
 ) {
     val context = LocalContext.current
@@ -60,7 +62,7 @@ internal fun ProjectImageOrCheckbox(
         )
     } else {
         project.imagePaths.firstOrNull()?.let { imagePath ->
-            val thumbnailSizePx = with(LocalDensity.current) { 100.dp.roundToPx() }
+            val thumbnailSizePx = with(LocalDensity.current) { thumbnailSize.roundToPx() }
             AsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(resolveImagePathToAbsolutePath(context, imagePath))
@@ -71,7 +73,7 @@ internal fun ProjectImageOrCheckbox(
                 placeholder = ColorPainter(placeholderColor),
                 error = ColorPainter(errorColor),
                 modifier = Modifier
-                    .size(100.dp)
+                    .size(thumbnailSize)
                     .clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Crop
             )
@@ -123,7 +125,7 @@ private fun ProjectTitle(
         text = title.ifBlank { stringResource(R.string.library_untitled_project) },
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
+        maxLines = PROJECT_TITLE_MAX_LINES,
         overflow = TextOverflow.Ellipsis,
         color = MaterialTheme.colorScheme.onSurface
     )
@@ -279,3 +281,5 @@ fun StatBadge(
         )
     }
 }
+
+private const val PROJECT_TITLE_MAX_LINES = 3

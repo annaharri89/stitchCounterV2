@@ -9,7 +9,10 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,7 +65,8 @@ fun SwipeableProjectRow(
     onDelete: () -> Unit,
     onToggleMultiSelect: () -> Unit,
     onInfoClick: () -> Unit,
-    reorderActions: ProjectReorderActions? = null
+    reorderActions: ProjectReorderActions,
+    dragHandleModifier: Modifier = Modifier
 ) {
     val swipeThreshold = 80.dp
     val density = LocalDensity.current
@@ -107,10 +111,10 @@ fun SwipeableProjectRow(
                         add(CustomAccessibilityAction(deleteActionLabel) { onDelete(); true })
                         add(CustomAccessibilityAction(multiSelectActionLabel) { onToggleMultiSelect(); onSelect(); true })
                         add(CustomAccessibilityAction(detailsActionLabel) { onInfoClick(); true })
-                        if (reorderActions?.canMoveUp == true) {
+                        if (reorderActions.canMoveUp) {
                             add(CustomAccessibilityAction(moveUpActionLabel) { reorderActions.onMoveUp(); true })
                         }
-                        if (reorderActions?.canMoveDown == true) {
+                        if (reorderActions.canMoveDown) {
                             add(CustomAccessibilityAction(moveDownActionLabel) { reorderActions.onMoveDown(); true })
                         }
                     }
@@ -161,7 +165,7 @@ fun SwipeableProjectRow(
             onDelete = onDelete,
             onToggleMultiSelect = onToggleMultiSelect,
             onInfoClick = onInfoClick,
-            reorderActions = reorderActions,
+            dragHandleModifier = dragHandleModifier,
             onResetSwipe = {
                 swipeResetVersion += 1
             },
@@ -209,7 +213,7 @@ fun ProjectRow(
     onDelete: () -> Unit,
     onToggleMultiSelect: () -> Unit,
     onInfoClick: () -> Unit,
-    reorderActions: ProjectReorderActions? = null,
+    dragHandleModifier: Modifier = Modifier,
     onResetSwipe: () -> Unit = {},
 ) {
     Card(
@@ -240,38 +244,46 @@ fun ProjectRow(
             }
         )
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ProjectImageOrCheckbox(
-                    project = project,
-                    isSelected = isSelected,
-                    isMultiSelectMode = isMultiSelectMode,
-                    onSelect = onSelect
-                )
-
-                ProjectInfoSection(
-                    project = project,
-                    modifier = Modifier.weight(1f)
-                )
-
+        BoxWithConstraints {
+            val thumbnailSize = projectThumbnailSize(maxWidth)
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 if (!isMultiSelectMode) {
-                    ProjectActionButtons(
-                        onInfoClick = onInfoClick,
-                        onDelete = onDelete,
-                        reorderActions = reorderActions
+                    ProjectDragHandle(dragHandleModifier)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ProjectImageOrCheckbox(
+                            project = project,
+                            isSelected = isSelected,
+                            isMultiSelectMode = isMultiSelectMode,
+                            thumbnailSize = thumbnailSize,
+                            onSelect = onSelect
+                        )
+
+                        ProjectInfoSection(
+                            project = project,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        if (!isMultiSelectMode) {
+                            ProjectActionButtons(
+                                onInfoClick = onInfoClick,
+                                onDelete = onDelete
+                            )
+                        }
+                    }
+                    ProjectStatsContent(
+                        project = project,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                     )
                 }
             }
-            ProjectStatsContent(
-                project = project,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-            )
         }
     }
 }
