@@ -4,16 +4,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.harrisonsoftware.stitchCounter.Constants
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
-import dev.harrisonsoftware.stitchCounter.domain.model.ProjectMoveDirection
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrderAssignment
+import dev.harrisonsoftware.stitchCounter.domain.model.toSortOrderAssignments
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
 import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteProject
 import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteProjects
-import dev.harrisonsoftware.stitchCounter.domain.usecase.MoveProjectInCustomOrder
+import dev.harrisonsoftware.stitchCounter.domain.usecase.MoveProjectToIndex
 import dev.harrisonsoftware.stitchCounter.domain.usecase.ObserveProjects
 import dev.harrisonsoftware.stitchCounter.domain.usecase.ObserveProjectsByCustomOrder
+import dev.harrisonsoftware.stitchCounter.domain.usecase.RestoreProjectSortOrders
 import dev.harrisonsoftware.stitchCounter.data.repo.AppPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +26,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -33,13 +38,23 @@ data class LibraryUiState(
     val isLoading: Boolean = true
 )
 
+sealed interface LibraryEvent {
+    data object SwitchedToCustomOrder : LibraryEvent
+}
+
+private data class CustomOrderUndoSnapshot(
+    val previousSortOrder: ProjectSortOrder,
+    val previousAssignments: List<ProjectSortOrderAssignment>
+)
+
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     observeProjects: ObserveProjects,
     observeProjectsByCustomOrder: ObserveProjectsByCustomOrder,
     private val deleteProject: DeleteProject,
     private val deleteProjects: DeleteProjects,
-    private val moveProjectInCustomOrder: MoveProjectInCustomOrder,
+    private val moveProjectToIndex: MoveProjectToIndex,
+    private val restoreProjectSortOrders: RestoreProjectSortOrders,
     private val appPreferencesRepository: AppPreferencesRepository,
 ) : ViewModel() {
 
@@ -69,12 +84,36 @@ class LibraryViewModel @Inject constructor(
     val projectSortOrder: StateFlow<ProjectSortOrder> = appPreferencesRepository.projectSortOrder
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProjectSortOrder.ASCENDING)
 
-    fun moveProject(projectId: Int, direction: ProjectMoveDirection) {
+    private val eventChannel = Channel<LibraryEvent>(Channel.BUFFERED)
+    val events: Flow<LibraryEvent> = eventChannel.receiveAsFlow()
+
+    private var customOrderUndoSnapshot: CustomOrderUndoSnapshot? = null
+
+    fun moveProject(projectId: Int, toIndex: Int) {
+        val displayedProjects = projects.value
+        val fromIndex = displayedProjects.indexOfFirst { it.id == projectId }
+        if (fromIndex < 0 || fromIndex == toIndex || toIndex !in displayedProjects.indices) return
+
         viewModelScope.launch {
-            val currentSortOrder = appPreferencesRepository.projectSortOrder.first()
-            if (currentSortOrder == ProjectSortOrder.CUSTOM) {
-                moveProjectInCustomOrder(projects.value, projectId, direction)
+            val previousSortOrder = appPreferencesRepository.projectSortOrder.first()
+            moveProjectToIndex(displayedProjects, projectId, toIndex)
+            if (previousSortOrder != ProjectSortOrder.CUSTOM) {
+                customOrderUndoSnapshot = CustomOrderUndoSnapshot(
+                    previousSortOrder = previousSortOrder,
+                    previousAssignments = displayedProjects.toSortOrderAssignments()
+                )
+                appPreferencesRepository.setProjectSortOrder(ProjectSortOrder.CUSTOM)
+                eventChannel.send(LibraryEvent.SwitchedToCustomOrder)
             }
+        }
+    }
+
+    fun undoSwitchToCustomOrder() {
+        val snapshot = customOrderUndoSnapshot ?: return
+        customOrderUndoSnapshot = null
+        viewModelScope.launch {
+            restoreProjectSortOrders(snapshot.previousAssignments)
+            appPreferencesRepository.setProjectSortOrder(snapshot.previousSortOrder)
         }
     }
 

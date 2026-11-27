@@ -1,22 +1,25 @@
 package dev.harrisonsoftware.stitchCounter.feature.library
 
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
-import dev.harrisonsoftware.stitchCounter.domain.model.ProjectMoveDirection
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrderAssignment
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteProject
 import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteProjects
-import dev.harrisonsoftware.stitchCounter.domain.usecase.MoveProjectInCustomOrder
+import dev.harrisonsoftware.stitchCounter.domain.usecase.MoveProjectToIndex
+import dev.harrisonsoftware.stitchCounter.domain.usecase.RestoreProjectSortOrders
 import dev.harrisonsoftware.stitchCounter.domain.usecase.ObserveProjects
 import dev.harrisonsoftware.stitchCounter.domain.usecase.ObserveProjectsByCustomOrder
 import dev.harrisonsoftware.stitchCounter.data.repo.AppPreferencesRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -39,15 +42,16 @@ class LibraryViewModelSortOrderTest {
     private lateinit var observeProjectsByCustomOrder: ObserveProjectsByCustomOrder
     private lateinit var deleteProject: DeleteProject
     private lateinit var deleteProjects: DeleteProjects
-    private lateinit var moveProjectInCustomOrder: MoveProjectInCustomOrder
+    private lateinit var moveProjectToIndex: MoveProjectToIndex
+    private lateinit var restoreProjectSortOrders: RestoreProjectSortOrders
     private lateinit var appPreferencesRepository: AppPreferencesRepository
     private lateinit var defaultProjectsFlow: MutableStateFlow<List<Project>>
     private lateinit var customProjectsFlow: MutableStateFlow<List<Project>>
     private lateinit var sortOrderFlow: MutableStateFlow<ProjectSortOrder>
 
     private val sampleProjects = listOf(
-        Project(id = 1, type = ProjectType.SINGLE, title = "Scarf"),
-        Project(id = 2, type = ProjectType.DOUBLE, title = "Blanket"),
+        Project(id = 1, type = ProjectType.SINGLE, title = "Scarf", sortOrder = 4),
+        Project(id = 2, type = ProjectType.DOUBLE, title = "Blanket", sortOrder = 7),
     )
 
     @Before
@@ -57,7 +61,8 @@ class LibraryViewModelSortOrderTest {
         observeProjectsByCustomOrder = mockk()
         deleteProject = mockk(relaxed = true)
         deleteProjects = mockk(relaxed = true)
-        moveProjectInCustomOrder = mockk(relaxed = true)
+        moveProjectToIndex = mockk(relaxed = true)
+        restoreProjectSortOrders = mockk(relaxed = true)
         appPreferencesRepository = mockk()
 
         defaultProjectsFlow = MutableStateFlow(sampleProjects)
@@ -80,7 +85,8 @@ class LibraryViewModelSortOrderTest {
         observeProjectsByCustomOrder = observeProjectsByCustomOrder,
         deleteProject = deleteProject,
         deleteProjects = deleteProjects,
-        moveProjectInCustomOrder = moveProjectInCustomOrder,
+        moveProjectToIndex = moveProjectToIndex,
+        restoreProjectSortOrders = restoreProjectSortOrders,
         appPreferencesRepository = appPreferencesRepository,
     )
 
@@ -128,24 +134,120 @@ class LibraryViewModelSortOrderTest {
     }
 
     @Test
-    fun `moveProject in CUSTOM order delegates to use case with current projects`() = runTest {
+    fun `moveProject in CUSTOM order moves without switching sort order or emitting event`() = runTest {
         sortOrderFlow.value = ProjectSortOrder.CUSTOM
         val viewModel = createViewModel()
         backgroundScope.launch(testDispatcher) { viewModel.projects.collect {} }
 
-        viewModel.moveProject(2, ProjectMoveDirection.UP)
+        viewModel.moveProject(2, 0)
 
-        coVerify { moveProjectInCustomOrder(sampleProjects, 2, ProjectMoveDirection.UP) }
+        coVerify { moveProjectToIndex(sampleProjects, 2, 0) }
+        coVerify(exactly = 0) { appPreferencesRepository.setProjectSortOrder(any()) }
     }
 
     @Test
-    fun `moveProject outside CUSTOM order does nothing`() = runTest {
+    fun `moveProject in ASCENDING order moves then switches to CUSTOM`() = runTest {
         val viewModel = createViewModel()
         backgroundScope.launch(testDispatcher) { viewModel.projects.collect {} }
 
-        viewModel.moveProject(2, ProjectMoveDirection.UP)
+        viewModel.moveProject(2, 0)
 
-        coVerify(exactly = 0) { moveProjectInCustomOrder(any(), any(), any()) }
+        coVerifyOrder {
+            moveProjectToIndex(sampleProjects, 2, 0)
+            appPreferencesRepository.setProjectSortOrder(ProjectSortOrder.CUSTOM)
+        }
+    }
+
+    @Test
+    fun `moveProject in DESCENDING order moves the displayed list`() = runTest {
+        sortOrderFlow.value = ProjectSortOrder.DESCENDING
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.projects.collect {} }
+
+        viewModel.moveProject(1, 0)
+
+        coVerify { moveProjectToIndex(sampleProjects.reversed(), 1, 0) }
+        coVerify { appPreferencesRepository.setProjectSortOrder(ProjectSortOrder.CUSTOM) }
+    }
+
+    @Test
+    fun `moveProject emits switched to custom order event when sort order changes`() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.projects.collect {} }
+
+        viewModel.moveProject(2, 0)
+
+        assertEquals(LibraryEvent.SwitchedToCustomOrder, viewModel.events.first())
+    }
+
+    @Test
+    fun `moveProject to the same index does nothing`() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.projects.collect {} }
+
+        viewModel.moveProject(1, 0)
+
+        coVerify(exactly = 0) { moveProjectToIndex(any(), any(), any()) }
+        coVerify(exactly = 0) { appPreferencesRepository.setProjectSortOrder(any()) }
+    }
+
+    @Test
+    fun `moveProject with out of range index does nothing`() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.projects.collect {} }
+
+        viewModel.moveProject(1, 5)
+
+        coVerify(exactly = 0) { moveProjectToIndex(any(), any(), any()) }
+    }
+
+    @Test
+    fun `moveProject for unknown project does nothing`() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.projects.collect {} }
+
+        viewModel.moveProject(99, 0)
+
+        coVerify(exactly = 0) { moveProjectToIndex(any(), any(), any()) }
+    }
+
+    @Test
+    fun `undoSwitchToCustomOrder restores previous sort orders and sort order`() = runTest {
+        sortOrderFlow.value = ProjectSortOrder.DESCENDING
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.projects.collect {} }
+        viewModel.moveProject(1, 0)
+
+        viewModel.undoSwitchToCustomOrder()
+
+        coVerify {
+            restoreProjectSortOrders(
+                listOf(ProjectSortOrderAssignment(2, 7), ProjectSortOrderAssignment(1, 4))
+            )
+        }
+        coVerify { appPreferencesRepository.setProjectSortOrder(ProjectSortOrder.DESCENDING) }
+    }
+
+    @Test
+    fun `undoSwitchToCustomOrder without a pending switch does nothing`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.undoSwitchToCustomOrder()
+
+        coVerify(exactly = 0) { restoreProjectSortOrders(any()) }
+        coVerify(exactly = 0) { appPreferencesRepository.setProjectSortOrder(any()) }
+    }
+
+    @Test
+    fun `undoSwitchToCustomOrder can only be used once`() = runTest {
+        val viewModel = createViewModel()
+        backgroundScope.launch(testDispatcher) { viewModel.projects.collect {} }
+        viewModel.moveProject(2, 0)
+
+        viewModel.undoSwitchToCustomOrder()
+        viewModel.undoSwitchToCustomOrder()
+
+        coVerify(exactly = 1) { restoreProjectSortOrders(any()) }
     }
 
     @Test

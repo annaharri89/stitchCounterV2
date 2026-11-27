@@ -6,7 +6,8 @@ import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteProject
 import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteProjects
-import dev.harrisonsoftware.stitchCounter.domain.usecase.MoveProjectInCustomOrder
+import dev.harrisonsoftware.stitchCounter.domain.usecase.MoveProjectToIndex
+import dev.harrisonsoftware.stitchCounter.domain.usecase.RestoreProjectSortOrders
 import dev.harrisonsoftware.stitchCounter.domain.usecase.ObserveProjects
 import dev.harrisonsoftware.stitchCounter.domain.usecase.ObserveProjectsByCustomOrder
 import io.mockk.coEvery
@@ -38,7 +39,8 @@ class LibraryViewModelTest {
     private lateinit var appPreferencesRepository: AppPreferencesRepository
     private lateinit var deleteProject: DeleteProject
     private lateinit var deleteProjects: DeleteProjects
-    private lateinit var moveProjectInCustomOrder: MoveProjectInCustomOrder
+    private lateinit var moveProjectToIndex: MoveProjectToIndex
+    private lateinit var restoreProjectSortOrders: RestoreProjectSortOrders
     private lateinit var projectsFlow: MutableStateFlow<List<Project>>
 
     private val sampleProjects = listOf(
@@ -56,7 +58,8 @@ class LibraryViewModelTest {
         every { appPreferencesRepository.projectSortOrder } returns flowOf(ProjectSortOrder.ASCENDING)
         deleteProject = mockk(relaxed = true)
         deleteProjects = mockk(relaxed = true)
-        moveProjectInCustomOrder = mockk(relaxed = true)
+        moveProjectToIndex = mockk(relaxed = true)
+        restoreProjectSortOrders = mockk(relaxed = true)
         projectsFlow = MutableStateFlow(sampleProjects)
         every { observeProjects() } returns projectsFlow
         every { observeProjectsByCustomOrder() } returns projectsFlow
@@ -72,7 +75,8 @@ class LibraryViewModelTest {
         observeProjectsByCustomOrder = observeProjectsByCustomOrder,
         deleteProject = deleteProject,
         deleteProjects = deleteProjects,
-        moveProjectInCustomOrder = moveProjectInCustomOrder,
+        moveProjectToIndex = moveProjectToIndex,
+        restoreProjectSortOrders = restoreProjectSortOrders,
         appPreferencesRepository = appPreferencesRepository,
     )
 
