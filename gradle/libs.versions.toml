@@ -28,8 +28,10 @@ coroutinesTest = "1.8.1"
 desugarJdkLibs = "2.1.5"
 timber = "5.0.1"
 robolectric = "4.14.1"
+reorderable = "2.2.0"
 
 [libraries]
+reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
