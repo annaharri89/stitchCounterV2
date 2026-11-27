@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalDensity
 import android.content.res.Configuration as AndroidConfiguration
 import androidx.compose.ui.unit.dp
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
-import dev.harrisonsoftware.stitchCounter.domain.model.ProjectMoveDirection
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
 import dev.harrisonsoftware.stitchCounter.feature.navigation.SheetScreen
 
@@ -45,8 +44,9 @@ internal fun LibraryProjectCollection(
     onDelete: (Project) -> Unit,
     onToggleMultiSelect: () -> Unit,
     onInfoClick: (Project) -> Unit,
-    onMoveProject: ((Project, ProjectMoveDirection) -> Unit)? = null
+    onMoveProject: (projectId: Int, toIndex: Int) -> Unit
 ) {
+    val scrollResetTracker = remember { ScrollResetTracker(projectSortOrder) }
     val isLandscape = LocalConfiguration.current.orientation == AndroidConfiguration.ORIENTATION_LANDSCAPE
 
     // Hoisted OUTSIDE the key block so landscape item heights aren't re-measured from 0
@@ -59,7 +59,7 @@ internal fun LibraryProjectCollection(
     // composition pass that receives the new order. The first frame shown is therefore
     // new order + item 0: no old scroll position is ever applied to the new order.
     // Items are keyed by project.id only, so keys never depend on sort order.
-    key(projectSortOrder) {
+    key(scrollResetTracker.resetTokenFor(projectSortOrder)) {
         LibraryCollectionContent(
             projects = projects,
             selectedProjectIds = selectedProjectIds,
@@ -74,107 +74,11 @@ internal fun LibraryProjectCollection(
             onDelete = onDelete,
             onToggleMultiSelect = onToggleMultiSelect,
             onInfoClick = onInfoClick,
-            onMoveProject = onMoveProject
+            onMoveProject = { projectId, toIndex ->
+                scrollResetTracker.expectSwitchToCustomWithoutReset(projectSortOrder)
+                onMoveProject(projectId, toIndex)
+            }
         )
-    }
-}
-
-@Composable
-private fun LibraryCollectionContent(
-    projects: List<Project>,
-    selectedProjectIds: Set<Int>,
-    isMultiSelectMode: Boolean,
-    currentSheet: SheetScreen?,
-    contentPadding: PaddingValues,
-    isLandscape: Boolean,
-    projectSortOrder: ProjectSortOrder,
-    tallestProjectHeightPx: MutableState<Int>,
-    onOpen: (Project) -> Unit,
-    onSelect: (Project) -> Unit,
-    onDelete: (Project) -> Unit,
-    onToggleMultiSelect: () -> Unit,
-    onInfoClick: (Project) -> Unit,
-    onMoveProject: ((Project, ProjectMoveDirection) -> Unit)?
-) {
-    val lazyListState = rememberLazyListState()
-    val lazyGridState = rememberLazyGridState()
-
-    NewProjectScrollEffect(
-        projectCount = projects.size,
-        isSheetOpen = currentSheet != null,
-        projectSortOrder = projectSortOrder,
-        firstVisibleIndex = {
-            if (isLandscape) lazyGridState.firstVisibleItemIndex
-            else lazyListState.firstVisibleItemIndex
-        },
-        scrollToItem = { index ->
-            if (isLandscape) lazyGridState.scrollToItem(index)
-            else lazyListState.scrollToItem(index)
-        },
-        animateScrollToItem = { index ->
-            if (isLandscape) lazyGridState.animateScrollToItem(index)
-            else lazyListState.animateScrollToItem(index)
-        }
-    )
-
-    val equalHeightModifier = if (isLandscape && shouldEqualizeLibraryProjectHeights(isLandscape)) {
-        Modifier
-            .heightIn(min = with(LocalDensity.current) { tallestProjectHeightPx.value.toDp() })
-            .onSizeChanged { size ->
-                if (size.height > tallestProjectHeightPx.value) {
-                    tallestProjectHeightPx.value = size.height
-                }
-            }
-    } else {
-        Modifier
-    }
-
-    if (isLandscape) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(LANDSCAPE_GRID_COLUMN_COUNT),
-            state = lazyGridState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(PROJECT_SPACING),
-            verticalArrangement = Arrangement.spacedBy(PROJECT_SPACING)
-        ) {
-            itemsIndexed(projects, key = { _, project -> project.id }) { index, project ->
-                LibraryProjectItem(
-                    modifier = equalHeightModifier,
-                    project = project,
-                    selectedProjectIds = selectedProjectIds,
-                    isMultiSelectMode = isMultiSelectMode,
-                    onOpen = { onOpen(project) },
-                    onSelect = { onSelect(project) },
-                    onDelete = onDelete,
-                    onToggleMultiSelect = onToggleMultiSelect,
-                    onInfoClick = onInfoClick,
-                    reorderActions = projectReorderActionsOrNull(index, projects.size, project, onMoveProject)
-                )
-            }
-        }
-    } else {
-        LazyColumn(
-            state = lazyListState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(PROJECT_SPACING)
-        ) {
-            itemsIndexed(projects, key = { _, project -> project.id }) { index, project ->
-                LibraryProjectItem(
-                    modifier = equalHeightModifier,
-                    project = project,
-                    selectedProjectIds = selectedProjectIds,
-                    isMultiSelectMode = isMultiSelectMode,
-                    onOpen = { onOpen(project) },
-                    onSelect = { onSelect(project) },
-                    onDelete = onDelete,
-                    onToggleMultiSelect = onToggleMultiSelect,
-                    onInfoClick = onInfoClick,
-                    reorderActions = projectReorderActionsOrNull(index, projects.size, project, onMoveProject)
-                )
-            }
-        }
     }
 }
 
@@ -189,7 +93,8 @@ internal fun LibraryProjectItem(
     onDelete: (Project) -> Unit,
     onToggleMultiSelect: () -> Unit,
     onInfoClick: (Project) -> Unit,
-    reorderActions: ProjectReorderActions? = null
+    reorderActions: ProjectReorderActions,
+    dragHandleModifier: Modifier
 ) {
     SwipeableProjectRow(
         modifier = modifier,
@@ -201,9 +106,7 @@ internal fun LibraryProjectItem(
         onDelete = { onDelete(project) },
         onToggleMultiSelect = onToggleMultiSelect,
         onInfoClick = { onInfoClick(project) },
-        reorderActions = reorderActions
+        reorderActions = reorderActions,
+        dragHandleModifier = dragHandleModifier
     )
 }
-
-private val PROJECT_SPACING = 12.dp
-private const val LANDSCAPE_GRID_COLUMN_COUNT = 2

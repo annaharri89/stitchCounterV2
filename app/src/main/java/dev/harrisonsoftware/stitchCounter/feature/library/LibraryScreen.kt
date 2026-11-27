@@ -15,6 +15,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.harrisonsoftware.stitchCounter.R
-import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import dev.harrisonsoftware.stitchCounter.feature.destinations.SupportAppScreenDestination
 import dev.harrisonsoftware.stitchCounter.feature.navigation.RootNavGraph
@@ -61,11 +62,17 @@ fun LibraryScreen(
     val projectSortOrder by viewModel.projectSortOrder.collectAsStateWithLifecycle()
     var showNewProjectDialog by remember { mutableStateOf(false) }
 
-    val isCustomOrderMode = projectSortOrder == ProjectSortOrder.CUSTOM
+    val snackbarHostState = remember { SnackbarHostState() }
+    LibraryEventsEffect(
+        events = viewModel.events,
+        snackbarHostState = snackbarHostState,
+        onUndoSwitchToCustomOrder = { viewModel.undoSwitchToCustomOrder() }
+    )
 
     val currentSheet by rootNavigationViewModel.currentSheet.collectAsStateWithLifecycle()
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (uiState.isMultiSelectMode) {
                 MultiSelectTopBar(
@@ -146,9 +153,7 @@ fun LibraryScreen(
                         onSelect = { project -> viewModel.toggleProjectSelection(project.id) },
                         onDelete = { project -> viewModel.requestDelete(project) },
                         onToggleMultiSelect = { viewModel.toggleMultiSelectMode() },
-                        onMoveProject = if (isCustomOrderMode) {
-                            { project, direction -> viewModel.moveProject(project.id, direction) }
-                        } else null,
+                        onMoveProject = { projectId, toIndex -> viewModel.moveProject(projectId, toIndex) },
                         onInfoClick = { project ->
                             if (!uiState.isMultiSelectMode && project.id > 0) {
                                 rootNavigationViewModel.showBottomSheet(
