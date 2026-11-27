@@ -21,6 +21,7 @@ High-level direction for Stitch Counter. Details for toolchain work live in link
 ## Chores
 
 - Dedupe counter `loadProject` / `ON_RESUME` reload when opening from the library (`BottomSheetManager`)
+- Device-test the Compose 1.7 / Material 3 1.3 / `reorderable` 2.4 upgrade and commit it — [docs/compose-upgrade-for-reorderable.md](docs/compose-upgrade-for-reorderable.md)
 
 ## Shipped (recent)
 
