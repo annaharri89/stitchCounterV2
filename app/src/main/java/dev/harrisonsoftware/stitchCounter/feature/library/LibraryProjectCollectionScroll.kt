@@ -22,14 +22,6 @@ import kotlin.math.abs
 /** If the new project is farther than this many items away, snap near it first, then animate. */
 private const val NEW_PROJECT_SNAP_DISTANCE = 10
 
-internal fun newProjectScrollTargetIndex(sortOrder: ProjectSortOrder, projectCount: Int): Int {
-    val lastIndex = (projectCount - 1).coerceAtLeast(0)
-    return when (sortOrder) {
-        ProjectSortOrder.DESCENDING -> 0
-        ProjectSortOrder.ASCENDING, ProjectSortOrder.CUSTOM -> lastIndex
-    }
-}
-
 /**
  * Single owner of the "a project was just created, scroll to it" behavior.
  *

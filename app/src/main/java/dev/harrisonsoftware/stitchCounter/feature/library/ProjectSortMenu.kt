@@ -1,6 +1,5 @@
 package dev.harrisonsoftware.stitchCounter.feature.library
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -24,13 +23,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.harrisonsoftware.stitchCounter.R
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
-
-@StringRes
-internal fun ProjectSortOrder.labelResId(): Int = when (this) {
-    ProjectSortOrder.ASCENDING -> R.string.sort_ascending_date
-    ProjectSortOrder.DESCENDING -> R.string.sort_descending_date
-    ProjectSortOrder.CUSTOM -> R.string.sort_custom
-}
 
 @Composable
 fun ProjectSortMenuButton(

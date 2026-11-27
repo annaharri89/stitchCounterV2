@@ -26,11 +26,6 @@ import dev.harrisonsoftware.stitchCounter.domain.model.Project
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
 import dev.harrisonsoftware.stitchCounter.feature.navigation.SheetScreen
 
-internal fun shouldEqualizeLibraryProjectHeights(isLandscape: Boolean): Boolean = isLandscape
-
-internal fun tallestLibraryProjectHeightRememberKey(isMultiSelectMode: Boolean): Boolean =
-    isMultiSelectMode
-
 @Composable
 internal fun LibraryProjectCollection(
     projects: List<Project>,
