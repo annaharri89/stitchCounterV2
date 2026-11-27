@@ -45,6 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import dev.harrisonsoftware.stitchCounter.ui.theme.ELEVATED_CARD_ELEVATION
+import dev.harrisonsoftware.stitchCounter.ui.theme.elevatedCardContainerColor
 import dev.harrisonsoftware.stitchCounter.R
 import dev.harrisonsoftware.stitchCounter.domain.model.Note
 import kotlin.math.roundToInt
@@ -189,9 +191,9 @@ fun NoteRow(
                 contentDescription = rowDescription
             },
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = ELEVATED_CARD_ELEVATION),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = elevatedCardContainerColor()
         )
     ) {
         Column(

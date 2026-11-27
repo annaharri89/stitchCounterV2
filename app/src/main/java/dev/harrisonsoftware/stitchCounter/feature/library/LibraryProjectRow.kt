@@ -43,6 +43,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.harrisonsoftware.stitchCounter.R
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
+import dev.harrisonsoftware.stitchCounter.ui.theme.ELEVATED_CARD_ELEVATION
+import dev.harrisonsoftware.stitchCounter.ui.theme.elevatedCardContainerColor
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -238,12 +240,12 @@ fun ProjectRow(
                 }
             ),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = ELEVATED_CARD_ELEVATION),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected && isMultiSelectMode) {
                 MaterialTheme.colorScheme.secondaryContainer
             } else {
-                MaterialTheme.colorScheme.surface
+                elevatedCardContainerColor()
             }
         )
     ) {
