@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.harrisonsoftware.stitchCounter.R
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.SparklingHeartIcon
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -28,10 +29,14 @@ fun LibraryTopBar(
     onSupportClick: () -> Unit,
     hasSupported: Boolean,
     onEnterMultiSelect: () -> Unit,
+    onSortOrderChange: (ProjectSortOrder) -> Unit = {},
+    currentSortOrder: ProjectSortOrder = ProjectSortOrder.ASCENDING,
     hasProjects: Boolean = true
 ) {
     val supportLabel = stringResource(R.string.cd_support_the_app)
-    val supportDescription = if (hasSupported) "$supportLabel ${stringResource(R.string.support_thank_you_title)}" else supportLabel
+    val supportDescription =
+        if (hasSupported) "$supportLabel ${stringResource(R.string.support_thank_you_title)}" else supportLabel
+
     TopAppBar(
         title = {
 
@@ -44,6 +49,10 @@ fun LibraryTopBar(
                         contentDescription = stringResource(R.string.cd_select_multiple)
                     )
                 }
+                ProjectSortMenuButton(
+                    currentSortOrder = currentSortOrder,
+                    onSortOrderChange = onSortOrderChange
+                )
             }
 
             /*todo uncomment after beta

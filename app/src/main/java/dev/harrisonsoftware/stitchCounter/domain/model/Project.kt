@@ -18,7 +18,7 @@ data class Project(
     val updatedAt: Long = System.currentTimeMillis(),
     val completedAt: Long? = null,
     val totalStitchesEver: Int = 0,
+    val sortOrder: Int = 0,
 )
 
 enum class ProjectType { SINGLE, DOUBLE, ROW_AND_REPEAT, UNKNOWN }
-

@@ -1,6 +1,7 @@
 package dev.harrisonsoftware.stitchCounter.data.repo
 
 import dev.harrisonsoftware.stitchCounter.data.local.ProjectDao
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrderAssignment
 import dev.harrisonsoftware.stitchCounter.data.local.ProjectEntity
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -72,6 +73,27 @@ class ProjectRepositoryTest {
 
         assertEquals(1L, repository.upsert(sampleEntity))
         coVerify { projectDao.upsert(sampleEntity) }
+    }
+
+    @Test
+    fun `upsert appends new project to end of custom order`() = runTest {
+        val newEntity = sampleEntity.copy(id = 0, sortOrder = 0)
+        coEvery { projectDao.getNextSortOrder() } returns 7
+        coEvery { projectDao.upsert(any()) } returns 9L
+
+        assertEquals(9L, repository.upsert(newEntity))
+        coVerify { projectDao.upsert(newEntity.copy(sortOrder = 7)) }
+    }
+
+    @Test
+    fun `upsert keeps sort order of existing project`() = runTest {
+        val existingEntity = sampleEntity.copy(id = 3, sortOrder = 2)
+        coEvery { projectDao.upsert(any()) } returns 3L
+
+        repository.upsert(existingEntity)
+
+        coVerify { projectDao.upsert(existingEntity) }
+        coVerify(exactly = 0) { projectDao.getNextSortOrder() }
     }
 
     @Test
@@ -183,5 +205,19 @@ class ProjectRepositoryTest {
                 updatedAt = 4L,
             )
         }
+    }
+
+    @Test
+    fun `updateSortOrder delegates to dao`() = runTest {
+        repository.updateSortOrder(id = 5, sortOrder = 10)
+        coVerify { projectDao.updateSortOrder(id = 5, sortOrder = 10) }
+    }
+
+    @Test
+    fun `updateSortOrders delegates assignments to dao as a map`() = runTest {
+        repository.updateSortOrders(
+            listOf(ProjectSortOrderAssignment(1, 0), ProjectSortOrderAssignment(2, 1))
+        )
+        coVerify { projectDao.updateSortOrders(mapOf(1 to 0, 2 to 1)) }
     }
 }

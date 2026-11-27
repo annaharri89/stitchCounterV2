@@ -71,6 +71,9 @@ android {
             )
         }
     }
+    sourceSets {
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
@@ -106,6 +109,7 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    implementation(libs.reorderable)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.material3.window.size)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -143,7 +147,10 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
+    testImplementation(libs.room.testing)
+    testImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.room.testing)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
@@ -186,6 +193,16 @@ kover {
                     "*ThemeComponentsKt",
                     "*BackupComponentsKt",
                     "*SupportLegalComponentsKt",
+                    "*PreviewKt",
+                    "*PreviewDataKt",
+                    "*.LibraryCollectionContentKt",
+                    "*.LibraryEventsEffectKt",
+                    "*.ProjectDragHandleKt",
+                    "*.ProjectActionButtonsKt",
+                    "*.LibraryProjectCollectionKt",
+                    "*.LibraryProjectCollectionScrollKt",
+                    "*.ProjectSortMenuKt",
+                    "*.PreviewSnackbarData",
                     "*NavGraphsKt",
                     "dev.harrisonsoftware.stitchCounter.StitchCounterAppKt",
                     "dev.harrisonsoftware.stitchCounter.ui.theme.*",

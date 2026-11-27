@@ -5,13 +5,13 @@ import dev.harrisonsoftware.stitchCounter.data.repo.ProjectRepository
 import dev.harrisonsoftware.stitchCounter.domain.mapper.toDomain
 import dev.harrisonsoftware.stitchCounter.domain.mapper.toEntity
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrderAssignment
+import dev.harrisonsoftware.stitchCounter.domain.model.calculateSortOrderAssignmentsAfterMove
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import dev.harrisonsoftware.stitchCounter.domain.validation.ProjectValidator
 import dev.harrisonsoftware.stitchCounter.logging.projectDataInfo
-import dev.harrisonsoftware.stitchCounter.logging.projectDataWarn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,6 +20,37 @@ class ObserveProjects @Inject constructor(
     private val repo: ProjectRepository
 ) {
     operator fun invoke(): Flow<List<Project>> = repo.observeProjects().map { list -> list.map { it.toDomain() } }
+}
+
+@Singleton
+class ObserveProjectsByCustomOrder @Inject constructor(
+    private val repo: ProjectRepository
+) {
+    operator fun invoke(): Flow<List<Project>> =
+        repo.observeProjectsByCustomOrder().map { list -> list.map { it.toDomain() } }
+}
+
+@Singleton
+class MoveProjectToIndex @Inject constructor(
+    private val repo: ProjectRepository
+) {
+    suspend operator fun invoke(displayedProjects: List<Project>, projectId: Int, toIndex: Int) {
+        val assignments = calculateSortOrderAssignmentsAfterMove(displayedProjects, projectId, toIndex)
+        if (assignments.isNotEmpty()) {
+            repo.updateSortOrders(assignments)
+        }
+    }
+}
+
+@Singleton
+class RestoreProjectSortOrders @Inject constructor(
+    private val repo: ProjectRepository
+) {
+    suspend operator fun invoke(assignments: List<ProjectSortOrderAssignment>) {
+        if (assignments.isNotEmpty()) {
+            repo.updateSortOrders(assignments)
+        }
+    }
 }
 
 @Singleton
@@ -202,21 +233,4 @@ sealed interface UpdateProjectDetailResult {
     data object InvalidTitle : UpdateProjectDetailResult
     data object InvalidTotalRows : UpdateProjectDetailResult
     data object InvalidRowsPerRepeat : UpdateProjectDetailResult
-}
-
-private fun deleteProjectImageFiles(
-    imagePaths: List<String>,
-    fileSystemProvider: FileSystemProvider,
-) {
-    val filesDirectory = fileSystemProvider.getFilesDirectory()
-    for (relativePath in imagePaths) {
-        try {
-            val imageFile = File(filesDirectory, relativePath)
-            if (imageFile.exists()) {
-                imageFile.delete()
-            }
-        } catch (e: Exception) {
-            projectDataWarn("delete_image_failed path=$relativePath", e)
-        }
-    }
 }

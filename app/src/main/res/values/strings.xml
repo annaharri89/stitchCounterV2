@@ -33,6 +33,10 @@
     <string name="library_empty_title">No Projects Yet</string>
     <string name="library_empty_message">Create your first project to start tracking your stitches</string>
     <string name="library_untitled_project">Untitled Project</string>
+    <string name="sort_order_title">Sort projects</string>
+    <string name="sort_ascending_date">Oldest to Newest</string>
+    <string name="sort_descending_date">Newest to Oldest</string>
+    <string name="sort_custom">Custom</string>
     <string name="install_diagnostic_banner_title">Fresh install or data reset detected</string>
     <string name="install_diagnostic_banner_message">This message appears only on first launch after install or app data reset. If you did not expect this, app data was likely replaced.</string>
     <string name="install_diagnostic_banner_action">Dismiss</string>
@@ -191,6 +195,7 @@
     <string name="cd_project_details">Project details</string>
     <string name="cd_delete_project">Delete project</string>
     <string name="cd_back">Back</string>
+    <string name="cd_sort_projects">Sort projects</string>
     <string name="cd_close">Close</string>
     <string name="cd_remove_image">Remove image</string>
     <string name="cd_add_photo">Add photo</string>
@@ -229,6 +234,12 @@
     <string name="cd_i_supported_off">I supported toggle, currently off</string>
     <string name="cd_setting_on">On</string>
     <string name="cd_setting_off">Off</string>
+    <string name="cd_project_item">Project: %1$s</string>
+    <string name="cd_move_project_up">Move up</string>
+    <string name="cd_move_project_down">Move down</string>
+    <string name="cd_project_reorder">Drag to reorder</string>
+    <string name="snackbar_switched_to_custom_order">Switched to custom order</string>
+    <string name="action_undo">Undo</string>
 
     <!-- Row & Repeat counter -->
     <string name="row_and_repeat_rows_per_repeat_label">Rows per repeat</string>

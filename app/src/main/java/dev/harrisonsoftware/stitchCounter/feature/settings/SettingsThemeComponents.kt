@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.harrisonsoftware.stitchCounter.ui.theme.ELEVATED_CARD_ELEVATION
+import dev.harrisonsoftware.stitchCounter.ui.theme.elevatedCardContainerColor
 import dev.harrisonsoftware.stitchCounter.R
 import dev.harrisonsoftware.stitchCounter.domain.model.AppTheme
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.ThemedAppIcon
@@ -49,10 +51,10 @@ internal fun ThemeOptionCard(
             ),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surface
+            else elevatedCardContainerColor()
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = if (isSelected) 8.dp else 2.dp
+            defaultElevation = if (isSelected) 8.dp else ELEVATED_CARD_ELEVATION
         )
     ) {
         Column(

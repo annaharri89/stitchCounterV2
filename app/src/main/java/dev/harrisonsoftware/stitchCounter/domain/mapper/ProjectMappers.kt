@@ -21,6 +21,7 @@ fun ProjectEntity.toDomain(): Project = Project(
     updatedAt = updatedAt,
     completedAt = completedAt,
     totalStitchesEver = totalStitchesEver,
+    sortOrder = sortOrder,
 )
 
 fun Project.toEntity(): ProjectEntity = ProjectEntity(
@@ -38,4 +39,5 @@ fun Project.toEntity(): ProjectEntity = ProjectEntity(
     updatedAt = updatedAt,
     completedAt = completedAt,
     totalStitchesEver = totalStitchesEver,
+    sortOrder = sortOrder,
 )

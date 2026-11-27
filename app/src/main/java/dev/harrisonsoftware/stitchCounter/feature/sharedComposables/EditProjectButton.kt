@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -14,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import dev.harrisonsoftware.stitchCounter.R
 
 @Composable
-fun ProjectDetailsFAB(
+fun EditProjectButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
@@ -29,10 +30,6 @@ fun ProjectDetailsFAB(
             .size(fabSize),
         containerColor = MaterialTheme.colorScheme.primaryContainer
     ) {
-        Icon(
-            imageVector = Icons.Default.Info,
-            contentDescription = stringResource(R.string.cd_project_details),
-            modifier = Modifier.size(iconSize)
-        )
+        Text(stringResource(R.string.action_edit))
     }
 }

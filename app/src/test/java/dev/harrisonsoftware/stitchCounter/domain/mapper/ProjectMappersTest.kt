@@ -13,7 +13,8 @@ class ProjectMappersTest {
 
     private fun sampleEntity(
         type: String = "single",
-        completedAt: Long? = null
+        completedAt: Long? = null,
+        sortOrder: Int = 42
     ) = ProjectEntity(
         id = 42,
         type = type,
@@ -29,11 +30,13 @@ class ProjectMappersTest {
         updatedAt = fixedTimestamp + 1000,
         completedAt = completedAt,
         totalStitchesEver = 100,
+        sortOrder = sortOrder,
     )
 
     private fun sampleDomain(
         type: ProjectType = ProjectType.SINGLE,
-        completedAt: Long? = null
+        completedAt: Long? = null,
+        sortOrder: Int = 42
     ) = Project(
         id = 42,
         type = type,
@@ -49,6 +52,7 @@ class ProjectMappersTest {
         updatedAt = fixedTimestamp + 1000,
         completedAt = completedAt,
         totalStitchesEver = 100,
+        sortOrder = sortOrder,
     )
 
     @Test
@@ -93,6 +97,18 @@ class ProjectMappersTest {
     fun `toDomain preserves null completedAt`() {
         val domain = sampleEntity(completedAt = null).toDomain()
         assertNull(domain.completedAt)
+    }
+
+    @Test
+    fun `toDomain maps sortOrder`() {
+        val domain = sampleEntity(sortOrder = 7).toDomain()
+        assertEquals(7, domain.sortOrder)
+    }
+
+    @Test
+    fun `toEntity maps sortOrder`() {
+        val entity = sampleDomain(sortOrder = 12).toEntity()
+        assertEquals(12, entity.sortOrder)
     }
 
     @Test

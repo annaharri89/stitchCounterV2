@@ -60,7 +60,8 @@ class ImportLibraryTest {
         id: Int = 1,
         title: String = "Scarf",
         type: String = "single",
-        imagePaths: List<String> = emptyList()
+        imagePaths: List<String> = emptyList(),
+        sortOrder: Int? = null
     ) = BackupProject(
         id = id,
         type = type,
@@ -74,6 +75,7 @@ class ImportLibraryTest {
         imagePaths = imagePaths,
         createdAt = 1_000_000L,
         updatedAt = 1_000_000L,
+        sortOrder = sortOrder,
     )
 
     private fun sampleBackupNote(
@@ -236,6 +238,51 @@ class ImportLibraryTest {
         assertEquals(0, successResult.result.importedNotesCount)
         assertEquals(1, successResult.result.failedNotesCount)
         assertTrue(successResult.result.failedNoteNames.any { it.contains("Bad note") })
+    }
+
+    @Test
+    fun `import with replaceExisting preserves backed up sort order`() = runTest {
+        val extraction = sampleExtraction(projects = listOf(sampleBackupProject(id = 5, sortOrder = 3)))
+        every { backupManager.extractBackupZip(inputUri) } returns BackupZipExtractionResult.Success(extraction)
+        val entitySlot = slot<dev.harrisonsoftware.stitchCounter.data.local.ProjectEntity>()
+        coEvery { projectRepository.upsert(capture(entitySlot)) } returns 5L
+
+        importLibrary(inputUri, replaceExisting = true)
+
+        assertEquals(3, entitySlot.captured.sortOrder)
+    }
+
+    @Test
+    fun `import of backup without sort order defaults sort order to zero`() = runTest {
+        val extraction = sampleExtraction(projects = listOf(sampleBackupProject(id = 5, sortOrder = null)))
+        every { backupManager.extractBackupZip(inputUri) } returns BackupZipExtractionResult.Success(extraction)
+        val entitySlot = slot<dev.harrisonsoftware.stitchCounter.data.local.ProjectEntity>()
+        coEvery { projectRepository.upsert(capture(entitySlot)) } returns 5L
+
+        importLibrary(inputUri, replaceExisting = true)
+
+        assertEquals(0, entitySlot.captured.sortOrder)
+    }
+
+    @Test
+    fun `import saves projects in backed up custom order`() = runTest {
+        val extraction = sampleExtraction(
+            projects = listOf(
+                sampleBackupProject(id = 1, title = "First by id", sortOrder = 2),
+                sampleBackupProject(id = 2, title = "Second by id", sortOrder = 0),
+                sampleBackupProject(id = 3, title = "Third by id", sortOrder = 1),
+            )
+        )
+        every { backupManager.extractBackupZip(inputUri) } returns BackupZipExtractionResult.Success(extraction)
+        val savedTitles = mutableListOf<String>()
+        coEvery { projectRepository.upsert(any()) } answers {
+            savedTitles += firstArg<dev.harrisonsoftware.stitchCounter.data.local.ProjectEntity>().title
+            100L
+        }
+
+        importLibrary(inputUri)
+
+        assertEquals(listOf("Second by id", "Third by id", "First by id"), savedTitles)
     }
 
     @Test

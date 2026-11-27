@@ -1,10 +1,15 @@
 package dev.harrisonsoftware.stitchCounter.feature.library
 
+import dev.harrisonsoftware.stitchCounter.data.repo.AppPreferencesRepository
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteProject
 import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteProjects
+import dev.harrisonsoftware.stitchCounter.domain.usecase.MoveProjectToIndex
+import dev.harrisonsoftware.stitchCounter.domain.usecase.RestoreProjectSortOrders
 import dev.harrisonsoftware.stitchCounter.domain.usecase.ObserveProjects
+import dev.harrisonsoftware.stitchCounter.domain.usecase.ObserveProjectsByCustomOrder
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -30,8 +35,12 @@ class LibraryViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var observeProjects: ObserveProjects
+    private lateinit var observeProjectsByCustomOrder: ObserveProjectsByCustomOrder
+    private lateinit var appPreferencesRepository: AppPreferencesRepository
     private lateinit var deleteProject: DeleteProject
     private lateinit var deleteProjects: DeleteProjects
+    private lateinit var moveProjectToIndex: MoveProjectToIndex
+    private lateinit var restoreProjectSortOrders: RestoreProjectSortOrders
     private lateinit var projectsFlow: MutableStateFlow<List<Project>>
 
     private val sampleProjects = listOf(
@@ -44,10 +53,16 @@ class LibraryViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         observeProjects = mockk()
+        observeProjectsByCustomOrder = mockk()
+        appPreferencesRepository = mockk()
+        every { appPreferencesRepository.projectSortOrder } returns flowOf(ProjectSortOrder.ASCENDING)
         deleteProject = mockk(relaxed = true)
         deleteProjects = mockk(relaxed = true)
+        moveProjectToIndex = mockk(relaxed = true)
+        restoreProjectSortOrders = mockk(relaxed = true)
         projectsFlow = MutableStateFlow(sampleProjects)
         every { observeProjects() } returns projectsFlow
+        every { observeProjectsByCustomOrder() } returns projectsFlow
     }
 
     @After
@@ -57,8 +72,12 @@ class LibraryViewModelTest {
 
     private fun createViewModel() = LibraryViewModel(
         observeProjects = observeProjects,
+        observeProjectsByCustomOrder = observeProjectsByCustomOrder,
         deleteProject = deleteProject,
         deleteProjects = deleteProjects,
+        moveProjectToIndex = moveProjectToIndex,
+        restoreProjectSortOrders = restoreProjectSortOrders,
+        appPreferencesRepository = appPreferencesRepository,
     )
 
     @Test

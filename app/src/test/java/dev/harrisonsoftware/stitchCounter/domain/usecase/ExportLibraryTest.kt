@@ -39,7 +39,7 @@ class ExportLibraryTest {
         exportLibrary = ExportLibrary(projectRepository, noteRepository, backupManager, appVersion)
     }
 
-    private fun sampleEntity(id: Int = 1, title: String = "Scarf") = ProjectEntity(
+    private fun sampleEntity(id: Int = 1, title: String = "Scarf", sortOrder: Int = 0) = ProjectEntity(
         id = id,
         type = "single",
         title = title,
@@ -54,6 +54,7 @@ class ExportLibraryTest {
         updatedAt = 1_000_000L,
         completedAt = null,
         totalStitchesEver = 50,
+        sortOrder = sortOrder,
     )
 
     private fun sampleNoteEntity(id: Int = 1, title: String = "Yarn note", body: String = "Use merino") =
@@ -89,6 +90,18 @@ class ExportLibraryTest {
         assertEquals(appVersion, captured.metadata.appVersion)
         assertEquals(0, captured.notes.size)
         assertEquals(0, captured.metadata.noteCount)
+    }
+
+    @Test
+    fun `export includes project sort order`() = runTest {
+        every { projectRepository.observeProjects() } returns flowOf(listOf(sampleEntity(1, "Scarf", sortOrder = 4)))
+        val backupDataSlot = slot<BackupData>()
+        every { backupManager.createBackupZip(capture(backupDataSlot), any()) } returns
+                BackupZipCreationResult.Success(ContentUri("content://exported.zip"))
+
+        exportLibrary()
+
+        assertEquals(4, backupDataSlot.captured.projects.single().sortOrder)
     }
 
     @Test

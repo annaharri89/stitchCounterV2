@@ -1,6 +1,7 @@
 package dev.harrisonsoftware.stitchCounter.feature.notes
 
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -44,6 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import dev.harrisonsoftware.stitchCounter.ui.theme.ELEVATED_CARD_ELEVATION
+import dev.harrisonsoftware.stitchCounter.ui.theme.elevatedCardContainerColor
 import dev.harrisonsoftware.stitchCounter.R
 import dev.harrisonsoftware.stitchCounter.domain.model.Note
 import kotlin.math.roundToInt
@@ -87,12 +90,14 @@ fun SwipeableNoteRow(
             NoteRowSwipeState.Revealed at -swipeThresholdPx
         }
     }
+    val flingDecayAnimationSpec = rememberSplineBasedDecay<Float>()
     val swipeState = remember(note.id, swipeResetVersion, anchors) {
         AnchoredDraggableState(
             initialValue = NoteRowSwipeState.Closed,
             positionalThreshold = { totalDistance -> totalDistance / 2f },
             velocityThreshold = { swipeVelocityThresholdPx },
-            animationSpec = tween(durationMillis = 220)
+            snapAnimationSpec = tween(durationMillis = 220),
+            decayAnimationSpec = flingDecayAnimationSpec
         ).apply {
             updateAnchors(anchors)
         }
@@ -126,7 +131,7 @@ fun SwipeableNoteRow(
                     )
                     .combinedClickable(
                         onClick = {
-                            if (swipeState.currentValue == NoteRowSwipeState.Revealed) {
+                            if (swipeState.settledValue == NoteRowSwipeState.Revealed) {
                                 onDelete()
                                 swipeResetVersion += 1
                             }
@@ -146,7 +151,7 @@ fun SwipeableNoteRow(
 
         NoteRow(
             note = note,
-            isSwipeRevealed = swipeState.currentValue == NoteRowSwipeState.Revealed,
+            isSwipeRevealed = swipeState.settledValue == NoteRowSwipeState.Revealed,
             onClick = onClick,
             onResetSwipe = { swipeResetVersion += 1 },
             modifier = modifier
@@ -186,9 +191,9 @@ fun NoteRow(
                 contentDescription = rowDescription
             },
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = ELEVATED_CARD_ELEVATION),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = elevatedCardContainerColor()
         )
     ) {
         Column(

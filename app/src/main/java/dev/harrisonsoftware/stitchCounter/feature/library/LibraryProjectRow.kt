@@ -1,6 +1,7 @@
 package dev.harrisonsoftware.stitchCounter.feature.library
 
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
@@ -9,7 +10,10 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +28,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,16 +40,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.harrisonsoftware.stitchCounter.R
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
-import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
+import dev.harrisonsoftware.stitchCounter.ui.theme.ELEVATED_CARD_ELEVATION
+import dev.harrisonsoftware.stitchCounter.ui.theme.elevatedCardContainerColor
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
-import dev.harrisonsoftware.stitchCounter.ui.theme.StitchCounterV3Theme
 import kotlin.math.roundToInt
 
 internal enum class ProjectRowSwipeState {
@@ -65,7 +67,9 @@ fun SwipeableProjectRow(
     onSelect: () -> Unit,
     onDelete: () -> Unit,
     onToggleMultiSelect: () -> Unit,
-    onInfoClick: () -> Unit
+    onInfoClick: () -> Unit,
+    reorderActions: ProjectReorderActions,
+    dragHandleModifier: Modifier = Modifier
 ) {
     val swipeThreshold = 80.dp
     val density = LocalDensity.current
@@ -78,12 +82,14 @@ fun SwipeableProjectRow(
             ProjectRowSwipeState.Revealed at -swipeThresholdPx
         }
     }
+    val flingDecayAnimationSpec = rememberSplineBasedDecay<Float>()
     val swipeState = remember(project.id, swipeResetVersion, anchors) {
         AnchoredDraggableState(
             initialValue = ProjectRowSwipeState.Closed,
             positionalThreshold = { totalDistance -> totalDistance / 2f },
             velocityThreshold = { swipeVelocityThresholdPx },
-            animationSpec = tween(durationMillis = 220)
+            snapAnimationSpec = tween(durationMillis = 220),
+            decayAnimationSpec = flingDecayAnimationSpec
         ).apply {
             updateAnchors(anchors)
         }
@@ -98,6 +104,8 @@ fun SwipeableProjectRow(
     val deleteActionLabel = stringResource(R.string.cd_delete_project)
     val multiSelectActionLabel = stringResource(R.string.cd_enter_multi_select)
     val detailsActionLabel = stringResource(R.string.cd_project_details)
+    val moveUpActionLabel = stringResource(R.string.cd_move_project_up)
+    val moveDownActionLabel = stringResource(R.string.cd_move_project_down)
 
     Box(
         modifier = Modifier
@@ -108,6 +116,12 @@ fun SwipeableProjectRow(
                         add(CustomAccessibilityAction(deleteActionLabel) { onDelete(); true })
                         add(CustomAccessibilityAction(multiSelectActionLabel) { onToggleMultiSelect(); onSelect(); true })
                         add(CustomAccessibilityAction(detailsActionLabel) { onInfoClick(); true })
+                        if (reorderActions.canMoveUp) {
+                            add(CustomAccessibilityAction(moveUpActionLabel) { reorderActions.onMoveUp(); true })
+                        }
+                        if (reorderActions.canMoveDown) {
+                            add(CustomAccessibilityAction(moveDownActionLabel) { reorderActions.onMoveDown(); true })
+                        }
                     }
                 }
             }
@@ -127,7 +141,7 @@ fun SwipeableProjectRow(
                         )
                         .combinedClickable(
                             onClick = {
-                                if (swipeState.currentValue == ProjectRowSwipeState.Revealed) {
+                                if (swipeState.settledValue == ProjectRowSwipeState.Revealed) {
                                     onDelete()
                                     swipeResetVersion += 1
                                 }
@@ -150,12 +164,13 @@ fun SwipeableProjectRow(
             project = project,
             isSelected = isSelected,
             isMultiSelectMode = isMultiSelectMode,
-            isSwipeRevealed = swipeState.currentValue == ProjectRowSwipeState.Revealed,
+            isSwipeRevealed = swipeState.settledValue == ProjectRowSwipeState.Revealed,
             onOpen = onOpen,
             onSelect = onSelect,
             onDelete = onDelete,
             onToggleMultiSelect = onToggleMultiSelect,
             onInfoClick = onInfoClick,
+            dragHandleModifier = dragHandleModifier,
             onResetSwipe = {
                 swipeResetVersion += 1
             },
@@ -203,6 +218,7 @@ fun ProjectRow(
     onDelete: () -> Unit,
     onToggleMultiSelect: () -> Unit,
     onInfoClick: () -> Unit,
+    dragHandleModifier: Modifier = Modifier,
     onResetSwipe: () -> Unit = {},
 ) {
     Card(
@@ -224,74 +240,55 @@ fun ProjectRow(
                 }
             ),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = ELEVATED_CARD_ELEVATION),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected && isMultiSelectMode) {
                 MaterialTheme.colorScheme.secondaryContainer
             } else {
-                MaterialTheme.colorScheme.surface
+                elevatedCardContainerColor()
             }
         )
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ProjectImageOrCheckbox(
-                    project = project,
-                    isSelected = isSelected,
-                    isMultiSelectMode = isMultiSelectMode,
-                    onSelect = onSelect
-                )
-
-                ProjectInfoSection(
-                    project = project,
-                    modifier = Modifier.weight(1f)
-                )
-
+        BoxWithConstraints {
+            val thumbnailSize = projectThumbnailSize(maxWidth)
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 if (!isMultiSelectMode) {
-                    ProjectActionButtons(
-                        onInfoClick = onInfoClick,
-                        onDelete = onDelete
+                    ProjectDragHandle(dragHandleModifier)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ProjectImageOrCheckbox(
+                            project = project,
+                            isSelected = isSelected,
+                            isMultiSelectMode = isMultiSelectMode,
+                            thumbnailSize = thumbnailSize,
+                            onSelect = onSelect
+                        )
+
+                        ProjectInfoSection(
+                            project = project,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        if (!isMultiSelectMode) {
+                            ProjectActionButtons(
+                                onInfoClick = onInfoClick,
+                                onDelete = onDelete
+                            )
+                        }
+                    }
+                    ProjectStatsContent(
+                        project = project,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                     )
                 }
             }
-            ProjectStatsContent(
-                project = project,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun ProjectRowPreview() {
-    StitchCounterV3Theme {
-        Surface {
-            ProjectRow(
-                project = Project(
-                    id = 1,
-                    type = ProjectType.SINGLE,
-                    title = "Cable Hat",
-                    notes = "Needle size 5mm",
-                    stitchCounterNumber = 84,
-                    rowCounterNumber = 18,
-                    totalRows = 72
-                ),
-                isSelected = false,
-                isMultiSelectMode = false,
-                isSwipeRevealed = false,
-                onOpen = {},
-                onSelect = {},
-                onDelete = {},
-                onToggleMultiSelect = {},
-                onInfoClick = {}
-            )
         }
     }
 }

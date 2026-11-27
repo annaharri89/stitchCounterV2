@@ -6,6 +6,7 @@ import dev.harrisonsoftware.stitchCounter.R
 import dev.harrisonsoftware.stitchCounter.domain.model.DismissalResult
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
+import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteImageFiles
 import dev.harrisonsoftware.stitchCounter.domain.usecase.GetProject
 import dev.harrisonsoftware.stitchCounter.domain.usecase.UpdateProjectDetailResult
 import dev.harrisonsoftware.stitchCounter.domain.usecase.UpdateProjectDetailValues
@@ -37,6 +38,7 @@ class ProjectDetailViewModelTest {
     private lateinit var getProject: GetProject
     private lateinit var upsertProject: UpsertProject
     private lateinit var updateProjectDetailValues: UpdateProjectDetailValues
+    private lateinit var deleteImageFiles: DeleteImageFiles
 
     @Before
     fun setUp() {
@@ -45,6 +47,7 @@ class ProjectDetailViewModelTest {
         getProject = mockk()
         upsertProject = mockk()
         updateProjectDetailValues = mockk()
+        deleteImageFiles = mockk(relaxed = true)
         coEvery { upsertProject(any()) } returns UpsertProjectResult.Success(1L)
         coEvery {
             updateProjectDetailValues(
@@ -71,6 +74,7 @@ class ProjectDetailViewModelTest {
         getProject = getProject,
         upsertProject = upsertProject,
         updateProjectDetailValues = updateProjectDetailValues,
+        deleteImageFiles = deleteImageFiles,
     )
 
     private fun sampleProject(id: Int = 1) = Project(
@@ -435,6 +439,100 @@ class ProjectDetailViewModelTest {
         viewModel.removeImagePath("a.jpg")
 
         assertEquals(listOf("b.jpg"), viewModel.uiState.value.imagePaths)
+    }
+
+    @Test
+    fun `save deletes image file that was removed from a saved project`() = runTest {
+        val project = sampleProject().copy(imagePaths = listOf("a.jpg", "b.jpg"))
+        coEvery { getProject(1) } returns project
+
+        val viewModel = createViewModel()
+        viewModel.loadProject(1, ProjectType.SINGLE)
+        coEvery { getProject(1) } returns project.copy(imagePaths = listOf("b.jpg"))
+        viewModel.removeImagePath("a.jpg")
+        viewModel.save()
+
+        coVerify(exactly = 1) { deleteImageFiles(setOf("a.jpg")) }
+    }
+
+    @Test
+    fun `save keeps image files that are still referenced`() = runTest {
+        val project = sampleProject().copy(imagePaths = listOf("a.jpg"))
+        coEvery { getProject(1) } returns project
+
+        val viewModel = createViewModel()
+        viewModel.loadProject(1, ProjectType.SINGLE)
+        viewModel.addImagePath("b.jpg")
+        viewModel.save()
+
+        coVerify(exactly = 0) { deleteImageFiles(any()) }
+    }
+
+    @Test
+    fun `save deletes image file that was added and removed before saving`() = runTest {
+        val project = sampleProject()
+        coEvery { getProject(1) } returns project
+
+        val viewModel = createViewModel()
+        viewModel.loadProject(1, ProjectType.SINGLE)
+        viewModel.addImagePath("temporary.jpg")
+        viewModel.removeImagePath("temporary.jpg")
+        viewModel.save()
+
+        coVerify(exactly = 1) { deleteImageFiles(setOf("temporary.jpg")) }
+    }
+
+    @Test
+    fun `save that fails validation deletes no image files`() = runTest {
+        val project = sampleProject().copy(imagePaths = listOf("a.jpg"))
+        coEvery { getProject(1) } returns project
+        coEvery {
+            updateProjectDetailValues(
+                id = any(),
+                title = any(),
+                notes = any(),
+                totalRows = any(),
+                rowsPerRepeat = any(),
+                projectType = any(),
+                imagePaths = any(),
+                completedAt = any(),
+                updatedAt = any()
+            )
+        } returns UpdateProjectDetailResult.InvalidTotalRows
+
+        val viewModel = createViewModel()
+        viewModel.loadProject(1, ProjectType.SINGLE)
+        viewModel.removeImagePath("a.jpg")
+        viewModel.save()
+
+        coVerify(exactly = 0) { deleteImageFiles(any()) }
+    }
+
+    @Test
+    fun `discardChanges deletes image files added but never saved`() = runTest {
+        val project = sampleProject().copy(imagePaths = listOf("a.jpg"))
+        coEvery { getProject(1) } returns project
+
+        val viewModel = createViewModel()
+        viewModel.loadProject(1, ProjectType.SINGLE)
+        viewModel.addImagePath("unsaved.jpg")
+        viewModel.discardChanges()
+
+        coVerify(exactly = 1) { deleteImageFiles(setOf("unsaved.jpg")) }
+    }
+
+    @Test
+    fun `discardChanges keeps image files that were removed but are restored`() = runTest {
+        val project = sampleProject().copy(imagePaths = listOf("a.jpg"))
+        coEvery { getProject(1) } returns project
+
+        val viewModel = createViewModel()
+        viewModel.loadProject(1, ProjectType.SINGLE)
+        viewModel.removeImagePath("a.jpg")
+        viewModel.discardChanges()
+
+        coVerify(exactly = 0) { deleteImageFiles(any()) }
+        assertEquals(listOf("a.jpg"), viewModel.uiState.value.imagePaths)
     }
 
     @Test

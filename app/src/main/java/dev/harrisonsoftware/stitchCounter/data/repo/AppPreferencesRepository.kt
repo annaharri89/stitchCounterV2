@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.harrisonsoftware.stitchCounter.domain.model.AppTheme
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -139,6 +140,29 @@ class AppPreferencesRepository @Inject constructor(
     suspend fun setHasSupported(supported: Boolean) {
         context.appDataStore.edit { preferences ->
             preferences[hasSupportedKey] = supported
+        }
+    }
+
+    // endregion
+
+    // region Project Sort Order
+
+    private val projectSortOrderKey = stringPreferencesKey("project_sort_order")
+
+    val projectSortOrder: Flow<ProjectSortOrder> = context.appDataStore.data.map { preferences ->
+        val name = preferences[projectSortOrderKey] ?: ProjectSortOrder.ASCENDING.name
+        ProjectSortOrder.fromString(name)
+    }
+
+    suspend fun setProjectSortOrder(order: ProjectSortOrder) {
+        context.appDataStore.edit { preferences ->
+            preferences[projectSortOrderKey] = order.name
+        }
+    }
+
+    internal suspend fun removeStoredProjectSortOrderPreference() {
+        context.appDataStore.edit { preferences ->
+            preferences.remove(projectSortOrderKey)
         }
     }
 

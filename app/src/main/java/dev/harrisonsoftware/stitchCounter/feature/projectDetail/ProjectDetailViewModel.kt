@@ -10,6 +10,7 @@ import dev.harrisonsoftware.stitchCounter.domain.model.DismissalResult
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import dev.harrisonsoftware.stitchCounter.domain.validation.ProjectValidator
+import dev.harrisonsoftware.stitchCounter.domain.usecase.DeleteImageFiles
 import dev.harrisonsoftware.stitchCounter.domain.usecase.GetProject
 import dev.harrisonsoftware.stitchCounter.domain.usecase.UpdateProjectDetailResult
 import dev.harrisonsoftware.stitchCounter.domain.usecase.UpdateProjectDetailValues
@@ -59,6 +60,7 @@ class ProjectDetailViewModel @Inject constructor(
     private val getProject: GetProject,
     private val upsertProject: UpsertProject,
     private val updateProjectDetailValues: UpdateProjectDetailValues,
+    private val deleteImageFiles: DeleteImageFiles,
 ) : ViewModel() {
 
     private sealed interface SaveToRoomResult {
@@ -91,6 +93,7 @@ class ProjectDetailViewModel @Inject constructor(
     private var originalTotalRows: String = ""
     private var originalRowsPerRepeat: String = ""
     private var originalImagePaths: List<String> = emptyList()
+    private val imagePathsAddedSinceLastSave = mutableSetOf<String>()
     private var originalIsCompleted: Boolean = false
 
     fun loadProject(projectId: Int?, projectType: ProjectType) {
@@ -431,6 +434,7 @@ class ProjectDetailViewModel @Inject constructor(
                 originalNotes = state.notes
                 originalTotalRows = state.totalRows
                 originalRowsPerRepeat = state.rowsPerRepeat
+                deleteImagesNoLongerReferenced(savedImagePaths = state.imagePaths)
                 originalImagePaths = state.imagePaths
                 originalIsCompleted = state.isCompleted
                 _uiState.update { currentState ->
@@ -491,6 +495,7 @@ class ProjectDetailViewModel @Inject constructor(
                 originalNotes = state.notes
                 originalTotalRows = state.totalRows
                 originalRowsPerRepeat = state.rowsPerRepeat
+                deleteImagesNoLongerReferenced(savedImagePaths = updatedProject.imagePaths)
                 originalImagePaths = updatedProject.imagePaths
                 originalIsCompleted = state.isCompleted
                 _uiState.update { currentState ->
@@ -552,6 +557,11 @@ class ProjectDetailViewModel @Inject constructor(
     }
 
     fun discardChanges() {
+        val imagesAddedButNeverSaved = imagePathsAddedSinceLastSave - originalImagePaths.toSet()
+        imagePathsAddedSinceLastSave.clear()
+        if (imagesAddedButNeverSaved.isNotEmpty()) {
+            viewModelScope.launch { deleteImageFiles(imagesAddedButNeverSaved) }
+        }
         _uiState.update { currentState ->
             currentState.copy(
                 title = originalTitle,
@@ -582,6 +592,7 @@ class ProjectDetailViewModel @Inject constructor(
     }
 
     fun addImagePath(imagePath: String) {
+        imagePathsAddedSinceLastSave.add(imagePath)
         val newImagePaths = _uiState.value.imagePaths + imagePath
         _uiState.update { currentState ->
             currentState.copy(
@@ -689,6 +700,7 @@ class ProjectDetailViewModel @Inject constructor(
                 originalNotes = state.notes
                 originalTotalRows = state.totalRows
                 originalRowsPerRepeat = state.rowsPerRepeat
+                deleteImagesNoLongerReferenced(savedImagePaths = updatedProject.imagePaths)
                 originalImagePaths = updatedProject.imagePaths
                 _uiState.update { currentState ->
                     currentState.copy(
@@ -714,6 +726,15 @@ class ProjectDetailViewModel @Inject constructor(
             CoroutineScope(Dispatchers.IO + NonCancellable).launch {
                 saveToRoom()
             }
+        }
+    }
+
+    private suspend fun deleteImagesNoLongerReferenced(savedImagePaths: List<String>) {
+        val stillReferenced = savedImagePaths.toSet() + _uiState.value.imagePaths
+        val unreferenced = (originalImagePaths + imagePathsAddedSinceLastSave).toSet() - stillReferenced
+        imagePathsAddedSinceLastSave.retainAll(stillReferenced - savedImagePaths.toSet())
+        if (unreferenced.isNotEmpty()) {
+            deleteImageFiles(unreferenced)
         }
     }
 

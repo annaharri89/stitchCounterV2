@@ -28,7 +28,7 @@ import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.AdaptiveLayo
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.CounterHapticFeedbackProvider
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.KeepScreenOnEffect
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.LoadFailureContent
-import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.ProjectDetailsFAB
+import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.EditProjectButton
 import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.ResetConfirmationDialog
 import com.ramcosta.composedestinations.annotation.Destination
 
@@ -117,7 +117,7 @@ fun SingleCounterScreen(
                         actions = actions,
                         topBarContent = if (state.id > 0 && onNavigateToDetail != null) {
                             {
-                                ProjectDetailsFAB(
+                                EditProjectButton(
                                     onClick = { onNavigateToDetail(state.id) }
                                 )
                             }
@@ -130,7 +130,7 @@ fun SingleCounterScreen(
                         actions = actions,
                         topBarContent = if (state.id > 0 && onNavigateToDetail != null) {
                             {
-                                ProjectDetailsFAB(
+                                EditProjectButton(
                                     onClick = { onNavigateToDetail(state.id) }
                                 )
                             }

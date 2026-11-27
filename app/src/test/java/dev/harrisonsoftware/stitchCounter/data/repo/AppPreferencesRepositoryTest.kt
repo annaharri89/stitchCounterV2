@@ -4,6 +4,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -32,6 +33,7 @@ class AppPreferencesRepositoryTest {
         repository.removeStoredForceCounterScreensOnPreference()
         repository.removeStoredCounterHapticFeedbackEnabledPreference()
         repository.removeStoredShowRowsFirstInDoubleCounterPreference()
+        repository.setProjectSortOrder(dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder.ASCENDING)
     }
 
     @Test
@@ -121,5 +123,41 @@ class AppPreferencesRepositoryTest {
 
         repository.setShowRowsFirstInDoubleCounter(false)
         assertFalse(repository.showRowsFirstInDoubleCounter.first())
+    }
+
+    @Test
+    fun `projectSortOrder defaults to ASCENDING`() = runTest {
+        repository.removeStoredProjectSortOrderPreference()
+        assertEquals(
+            dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder.ASCENDING,
+            repository.projectSortOrder.first()
+        )
+    }
+
+    @Test
+    fun `setProjectSortOrder persists ASCENDING`() = runTest {
+        repository.setProjectSortOrder(dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder.ASCENDING)
+        assertEquals(
+            dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder.ASCENDING,
+            repository.projectSortOrder.first()
+        )
+    }
+
+    @Test
+    fun `setProjectSortOrder persists DESCENDING`() = runTest {
+        repository.setProjectSortOrder(dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder.DESCENDING)
+        assertEquals(
+            dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder.DESCENDING,
+            repository.projectSortOrder.first()
+        )
+    }
+
+    @Test
+    fun `setProjectSortOrder persists CUSTOM`() = runTest {
+        repository.setProjectSortOrder(dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder.CUSTOM)
+        assertEquals(
+            dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrder.CUSTOM,
+            repository.projectSortOrder.first()
+        )
     }
 }

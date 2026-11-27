@@ -51,6 +51,8 @@ data class BackupProject(
     val completedAt: Long? = null,
     @SerialName("total_stitches_ever")
     val totalStitchesEver: Int = 0,
+    @SerialName("sort_order")
+    val sortOrder: Int? = null,
 )
 
 @Serializable
