@@ -1,6 +1,7 @@
 package dev.harrisonsoftware.stitchCounter.feature.library
 
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
@@ -79,12 +80,14 @@ fun SwipeableProjectRow(
             ProjectRowSwipeState.Revealed at -swipeThresholdPx
         }
     }
+    val flingDecayAnimationSpec = rememberSplineBasedDecay<Float>()
     val swipeState = remember(project.id, swipeResetVersion, anchors) {
         AnchoredDraggableState(
             initialValue = ProjectRowSwipeState.Closed,
             positionalThreshold = { totalDistance -> totalDistance / 2f },
             velocityThreshold = { swipeVelocityThresholdPx },
-            animationSpec = tween(durationMillis = 220)
+            snapAnimationSpec = tween(durationMillis = 220),
+            decayAnimationSpec = flingDecayAnimationSpec
         ).apply {
             updateAnchors(anchors)
         }
@@ -136,7 +139,7 @@ fun SwipeableProjectRow(
                         )
                         .combinedClickable(
                             onClick = {
-                                if (swipeState.currentValue == ProjectRowSwipeState.Revealed) {
+                                if (swipeState.settledValue == ProjectRowSwipeState.Revealed) {
                                     onDelete()
                                     swipeResetVersion += 1
                                 }
@@ -159,7 +162,7 @@ fun SwipeableProjectRow(
             project = project,
             isSelected = isSelected,
             isMultiSelectMode = isMultiSelectMode,
-            isSwipeRevealed = swipeState.currentValue == ProjectRowSwipeState.Revealed,
+            isSwipeRevealed = swipeState.settledValue == ProjectRowSwipeState.Revealed,
             onOpen = onOpen,
             onSelect = onSelect,
             onDelete = onDelete,

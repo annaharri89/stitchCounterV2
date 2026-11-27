@@ -1,6 +1,7 @@
 package dev.harrisonsoftware.stitchCounter.feature.notes
 
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -87,12 +88,14 @@ fun SwipeableNoteRow(
             NoteRowSwipeState.Revealed at -swipeThresholdPx
         }
     }
+    val flingDecayAnimationSpec = rememberSplineBasedDecay<Float>()
     val swipeState = remember(note.id, swipeResetVersion, anchors) {
         AnchoredDraggableState(
             initialValue = NoteRowSwipeState.Closed,
             positionalThreshold = { totalDistance -> totalDistance / 2f },
             velocityThreshold = { swipeVelocityThresholdPx },
-            animationSpec = tween(durationMillis = 220)
+            snapAnimationSpec = tween(durationMillis = 220),
+            decayAnimationSpec = flingDecayAnimationSpec
         ).apply {
             updateAnchors(anchors)
         }
@@ -126,7 +129,7 @@ fun SwipeableNoteRow(
                     )
                     .combinedClickable(
                         onClick = {
-                            if (swipeState.currentValue == NoteRowSwipeState.Revealed) {
+                            if (swipeState.settledValue == NoteRowSwipeState.Revealed) {
                                 onDelete()
                                 swipeResetVersion += 1
                             }
@@ -146,7 +149,7 @@ fun SwipeableNoteRow(
 
         NoteRow(
             note = note,
-            isSwipeRevealed = swipeState.currentValue == NoteRowSwipeState.Revealed,
+            isSwipeRevealed = swipeState.settledValue == NoteRowSwipeState.Revealed,
             onClick = onClick,
             onResetSwipe = { swipeResetVersion += 1 },
             modifier = modifier

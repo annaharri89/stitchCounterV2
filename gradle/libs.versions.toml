@@ -8,7 +8,7 @@ junitVersion = "1.2.1"
 espressoCore = "3.6.1"
 lifecycleRuntimeKtx = "2.8.3"
 activityCompose = "1.9.3"
-composeBom = "2024.04.01"
+composeBom = "2024.09.03"
 room = "2.6.1"
 hilt = "2.51.1"
 destinations = "1.9.62"
@@ -28,7 +28,7 @@ coroutinesTest = "1.8.1"
 desugarJdkLibs = "2.1.5"
 timber = "5.0.1"
 robolectric = "4.14.1"
-reorderable = "2.2.0"
+reorderable = "2.4.0"
 
 [libraries]
 reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
