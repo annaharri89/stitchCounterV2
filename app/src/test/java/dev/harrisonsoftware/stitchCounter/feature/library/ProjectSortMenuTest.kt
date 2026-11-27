@@ -10,8 +10,8 @@ class ProjectSortMenuTest {
 
     @Test
     fun `each sort order maps to its own label`() {
-        assertEquals(R.string.sort_ascending, ProjectSortOrder.ASCENDING.labelResId())
-        assertEquals(R.string.sort_descending, ProjectSortOrder.DESCENDING.labelResId())
+        assertEquals(R.string.sort_ascending_date, ProjectSortOrder.ASCENDING.labelResId())
+        assertEquals(R.string.sort_descending_date, ProjectSortOrder.DESCENDING.labelResId())
         assertEquals(R.string.sort_custom, ProjectSortOrder.CUSTOM.labelResId())
     }
 
