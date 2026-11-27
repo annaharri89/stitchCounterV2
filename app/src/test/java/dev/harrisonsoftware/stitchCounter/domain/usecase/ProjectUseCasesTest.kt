@@ -2,7 +2,6 @@ package dev.harrisonsoftware.stitchCounter.domain.usecase
 
 import dev.harrisonsoftware.stitchCounter.data.repo.ProjectRepository
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
-import dev.harrisonsoftware.stitchCounter.domain.model.ProjectMoveDirection
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrderAssignment
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import io.mockk.coEvery
@@ -168,13 +167,13 @@ class ProjectUseCasesTest {
     }
 
     @Test
-    fun `MoveProjectInCustomOrder saves reassigned sort orders`() = runTest {
+    fun `MoveProjectToIndex saves reassigned sort orders`() = runTest {
         val projects = listOf(
             Project(id = 1, type = ProjectType.SINGLE, title = "A", sortOrder = 0),
             Project(id = 2, type = ProjectType.SINGLE, title = "B", sortOrder = 1),
         )
 
-        MoveProjectInCustomOrder(repository)(projects, 2, ProjectMoveDirection.UP)
+        MoveProjectToIndex(repository)(projects, 2, 0)
 
         coVerify(exactly = 1) {
             repository.updateSortOrders(
@@ -184,10 +183,26 @@ class ProjectUseCasesTest {
     }
 
     @Test
-    fun `MoveProjectInCustomOrder does not touch repository when move is impossible`() = runTest {
+    fun `MoveProjectToIndex does not touch repository when move is impossible`() = runTest {
         val projects = listOf(Project(id = 1, type = ProjectType.SINGLE, title = "A", sortOrder = 0))
 
-        MoveProjectInCustomOrder(repository)(projects, 1, ProjectMoveDirection.UP)
+        MoveProjectToIndex(repository)(projects, 1, 0)
+
+        coVerify(exactly = 0) { repository.updateSortOrders(any()) }
+    }
+
+    @Test
+    fun `RestoreProjectSortOrders writes the given assignments`() = runTest {
+        val assignments = listOf(ProjectSortOrderAssignment(1, 4), ProjectSortOrderAssignment(2, 7))
+
+        RestoreProjectSortOrders(repository)(assignments)
+
+        coVerify(exactly = 1) { repository.updateSortOrders(assignments) }
+    }
+
+    @Test
+    fun `RestoreProjectSortOrders does not touch repository for empty assignments`() = runTest {
+        RestoreProjectSortOrders(repository)(emptyList())
 
         coVerify(exactly = 0) { repository.updateSortOrders(any()) }
     }

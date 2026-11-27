@@ -5,7 +5,7 @@ import dev.harrisonsoftware.stitchCounter.data.repo.ProjectRepository
 import dev.harrisonsoftware.stitchCounter.domain.mapper.toDomain
 import dev.harrisonsoftware.stitchCounter.domain.mapper.toEntity
 import dev.harrisonsoftware.stitchCounter.domain.model.Project
-import dev.harrisonsoftware.stitchCounter.domain.model.ProjectMoveDirection
+import dev.harrisonsoftware.stitchCounter.domain.model.ProjectSortOrderAssignment
 import dev.harrisonsoftware.stitchCounter.domain.model.calculateSortOrderAssignmentsAfterMove
 import dev.harrisonsoftware.stitchCounter.domain.model.ProjectType
 import dev.harrisonsoftware.stitchCounter.domain.validation.ProjectValidator
@@ -31,15 +31,22 @@ class ObserveProjectsByCustomOrder @Inject constructor(
 }
 
 @Singleton
-class MoveProjectInCustomOrder @Inject constructor(
+class MoveProjectToIndex @Inject constructor(
     private val repo: ProjectRepository
 ) {
-    suspend operator fun invoke(
-        projectsInCustomOrder: List<Project>,
-        projectId: Int,
-        direction: ProjectMoveDirection
-    ) {
-        val assignments = calculateSortOrderAssignmentsAfterMove(projectsInCustomOrder, projectId, direction)
+    suspend operator fun invoke(displayedProjects: List<Project>, projectId: Int, toIndex: Int) {
+        val assignments = calculateSortOrderAssignmentsAfterMove(displayedProjects, projectId, toIndex)
+        if (assignments.isNotEmpty()) {
+            repo.updateSortOrders(assignments)
+        }
+    }
+}
+
+@Singleton
+class RestoreProjectSortOrders @Inject constructor(
+    private val repo: ProjectRepository
+) {
+    suspend operator fun invoke(assignments: List<ProjectSortOrderAssignment>) {
         if (assignments.isNotEmpty()) {
             repo.updateSortOrders(assignments)
         }
