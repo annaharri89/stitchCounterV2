@@ -1,5 +1,6 @@
 package dev.harrisonsoftware.stitchCounter.feature.library
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -71,103 +73,110 @@ fun LibraryScreen(
 
     val currentSheet by rootNavigationViewModel.currentSheet.collectAsStateWithLifecycle()
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            if (uiState.isMultiSelectMode) {
-                MultiSelectTopBar(
-                    selectedCount = uiState.selectedProjectIds.size,
-                    totalCount = projects.size,
-                    onSelectAll = { viewModel.selectAllProjects() },
-                    onClearSelection = { viewModel.clearSelection() },
-                    onDelete = { viewModel.requestBulkDelete() },
-                    onCancel = { viewModel.toggleMultiSelectMode() }
-                )
-            } else {
-                LibraryTopBar(
-                    onSupportClick = { navigator.navigate(SupportAppScreenDestination) },
-                    hasSupported = hasSupported,
-                    onEnterMultiSelect = { viewModel.toggleMultiSelectMode() },
-                    currentSortOrder = projectSortOrder,
-                    onSortOrderChange = { viewModel.setProjectSortOrder(it) },
-                    hasProjects = projects.isNotEmpty()
-                )
-            }
-        },
-        floatingActionButton = {
-            if (!uiState.isMultiSelectMode) {
-                val fabDescription = stringResource(R.string.cd_create_new_project)
-                FloatingActionButton(
-                    onClick = { showNewProjectDialog = true },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.semantics {
-                        contentDescription = fabDescription
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
+                if (uiState.isMultiSelectMode) {
+                    MultiSelectTopBar(
+                        selectedCount = uiState.selectedProjectIds.size,
+                        totalCount = projects.size,
+                        onSelectAll = { viewModel.selectAllProjects() },
+                        onClearSelection = { viewModel.clearSelection() },
+                        onDelete = { viewModel.requestBulkDelete() },
+                        onCancel = { viewModel.toggleMultiSelectMode() }
+                    )
+                } else {
+                    LibraryTopBar(
+                        onSupportClick = { navigator.navigate(SupportAppScreenDestination) },
+                        hasSupported = hasSupported,
+                        onEnterMultiSelect = { viewModel.toggleMultiSelectMode() },
+                        currentSortOrder = projectSortOrder,
+                        onSortOrderChange = { viewModel.setProjectSortOrder(it) },
+                        hasProjects = projects.isNotEmpty()
                     )
                 }
-            }
-        }
-    ) { paddingValues ->
-        Surface(modifier = Modifier.fillMaxSize()) {
-            when {
-                uiState.isLoading -> {
-                    LoadingState(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues)
-                    )
-                }
-
-                projects.isEmpty() -> {
-                    EmptyLibraryState(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(paddingValues)
-                    )
-                }
-
-                else -> {
-                    LibraryProjectCollection(
-                        projects = projects,
-                        selectedProjectIds = uiState.selectedProjectIds,
-                        isMultiSelectMode = uiState.isMultiSelectMode,
-                        projectSortOrder = projectSortOrder,
-                        currentSheet = currentSheet,
-                        contentPadding = PaddingValues(
-                            top = paddingValues.calculateTopPadding(),
-                            bottom = 80.dp,
-                            start = 16.dp,
-                            end = 16.dp
-                        ),
-                        onOpen = { project ->
-                            if (!uiState.isMultiSelectMode) {
-                                rootNavigationViewModel.showBottomSheet(
-                                    createSheetScreenForProjectType(project.type, project.id)
-                                )
-                            }
-                        },
-                        onSelect = { project -> viewModel.toggleProjectSelection(project.id) },
-                        onDelete = { project -> viewModel.requestDelete(project) },
-                        onToggleMultiSelect = { viewModel.toggleMultiSelectMode() },
-                        onMoveProject = { projectId, toIndex -> viewModel.moveProject(projectId, toIndex) },
-                        onInfoClick = { project ->
-                            if (!uiState.isMultiSelectMode && project.id > 0) {
-                                rootNavigationViewModel.showBottomSheet(
-                                    SheetScreen.ProjectDetail(
-                                        projectId = project.id,
-                                        projectType = project.type
-                                    )
-                                )
-                            }
+            },
+            floatingActionButton = {
+                if (!uiState.isMultiSelectMode) {
+                    val fabDescription = stringResource(R.string.cd_create_new_project)
+                    FloatingActionButton(
+                        onClick = { showNewProjectDialog = true },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.semantics {
+                            contentDescription = fabDescription
                         }
-                    )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null
+                        )
+                    }
+                }
+            }
+        ) { paddingValues ->
+            Surface(modifier = Modifier.fillMaxSize()) {
+                when {
+                    uiState.isLoading -> {
+                        LoadingState(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues)
+                        )
+                    }
+
+                    projects.isEmpty() -> {
+                        EmptyLibraryState(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues)
+                        )
+                    }
+
+                    else -> {
+                        LibraryProjectCollection(
+                            projects = projects,
+                            selectedProjectIds = uiState.selectedProjectIds,
+                            isMultiSelectMode = uiState.isMultiSelectMode,
+                            projectSortOrder = projectSortOrder,
+                            currentSheet = currentSheet,
+                            contentPadding = PaddingValues(
+                                top = paddingValues.calculateTopPadding(),
+                                bottom = 80.dp,
+                                start = 16.dp,
+                                end = 16.dp
+                            ),
+                            onOpen = { project ->
+                                if (!uiState.isMultiSelectMode) {
+                                    rootNavigationViewModel.showBottomSheet(
+                                        createSheetScreenForProjectType(project.type, project.id)
+                                    )
+                                }
+                            },
+                            onSelect = { project -> viewModel.toggleProjectSelection(project.id) },
+                            onDelete = { project -> viewModel.requestDelete(project) },
+                            onToggleMultiSelect = { viewModel.toggleMultiSelectMode() },
+                            onMoveProject = { projectId, toIndex -> viewModel.moveProject(projectId, toIndex) },
+                            onInfoClick = { project ->
+                                if (!uiState.isMultiSelectMode && project.id > 0) {
+                                    rootNavigationViewModel.showBottomSheet(
+                                        SheetScreen.ProjectDetail(
+                                            projectId = project.id,
+                                            projectType = project.type
+                                        )
+                                    )
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        )
     }
 
     if (uiState.showDeleteConfirmation) {
