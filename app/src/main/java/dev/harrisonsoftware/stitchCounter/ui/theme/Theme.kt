@@ -263,7 +263,7 @@ fun StitchCounterV3Theme(
     val colorScheme = when {
         darkTheme -> themeManager.getDarkColorScheme(theme)
         else -> themeManager.getLightColorScheme(theme)
-    }
+    }.withMaterial12Surfaces(isDark = darkTheme)
     
     val quaternaryColor = when {
         darkTheme -> themeManager.getQuaternaryColor(theme, isDark = true)
