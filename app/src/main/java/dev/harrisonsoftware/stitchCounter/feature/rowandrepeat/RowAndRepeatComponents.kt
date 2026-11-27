@@ -21,7 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
+import dev.harrisonsoftware.stitchCounter.feature.sharedComposables.StitchLinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -143,7 +143,7 @@ internal fun RepeatSummaryCard(
                 }
             }
             if (repeatProgress != null) {
-                LinearProgressIndicator(
+                StitchLinearProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp)
@@ -219,7 +219,7 @@ internal fun RowCounter(
                 }
             )
             if (rowCycleProgress != null) {
-                LinearProgressIndicator(
+                StitchLinearProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(progressHeight)
